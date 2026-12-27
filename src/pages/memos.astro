@@ -1,0 +1,122 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import MemoItem from '../components/MemoItem.astro';
+import { SITE, getJikeProfileUrl } from '../site.config';
+import { getAllMemos } from '../lib/content';
+
+const memos = await getAllMemos();
+const jikeProfileUrl = getJikeProfileUrl(SITE.jike.userId);
+
+const tagCounts = new Map<string, number>();
+for (const m of memos) {
+  for (const t of m.tags) {
+    tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+  }
+}
+---
+
+<BaseLayout title="Memos" description="即时闪现的想法、日常片段、照片与外链分享记录。">
+  <PageHeader title="Memos">
+    {
+      jikeProfileUrl && (
+        <a
+          slot="action"
+          href={jikeProfileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group inline-flex items-baseline gap-0.5 text-[12.5px] text-[var(--cd-muted)] hover:text-[var(--cd-accent)] no-underline transition-colors"
+          title="View Jike profile (memos auto-sync from original Jike posts)"
+        >
+          <span class="underline decoration-[var(--cd-border-strong)] group-hover:decoration-[var(--cd-accent)] underline-offset-[0.26em] transition-colors">
+            Synced from Jike
+          </span>
+          <span
+            aria-hidden="true"
+            class="text-[11px] opacity-75 group-hover:opacity-100 group-hover:translate-x-[1px] group-hover:-translate-y-[1px] transition-all"
+          >
+            ↗
+          </span>
+        </a>
+      )
+    }
+
+    {
+      Boolean(tagCounts.size) && (
+        <div class="mt-4 flex flex-wrap items-center gap-2" aria-label="Filter memos by tag">
+          <button
+            type="button"
+            data-memo-tag-btn="all"
+            class="memo-tag-pill px-2.5 py-0.5 rounded text-[12px] border border-[var(--cd-accent)] bg-[var(--cd-accent-soft)] text-[var(--cd-ink-strong)] font-medium cursor-pointer transition"
+          >
+            All
+          </button>
+          {Array.from(tagCounts.entries()).map(([tag, count]) => (
+            <button
+              type="button"
+              data-memo-tag-btn={tag}
+              class="memo-tag-pill px-2.5 py-0.5 rounded text-[12px] border border-[var(--cd-border)] text-[var(--cd-muted)] hover:text-[var(--cd-ink-strong)] cursor-pointer transition"
+            >
+              #{tag} <span class="text-[11px] opacity-70 tabular-nums">{count}</span>
+            </button>
+          ))}
+        </div>
+      )
+    }
+  </PageHeader>
+
+  <section aria-label="Memos timeline">
+    {
+      memos.length > 0 ? (
+        memos.map((memo, idx) => (
+          <MemoItem memo={memo} isLast={idx === memos.length - 1} />
+        ))
+      ) : (
+        <p class="py-10 text-[14px] text-[var(--cd-faint)]">
+          No memos yet. Synced Jike posts and local memos will appear here.
+        </p>
+      )
+    }
+  </section>
+
+  <script>
+    const pills = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-memo-tag-btn]'));
+    const memoEls = Array.from(document.querySelectorAll<HTMLElement>('[data-memo-item]'));
+
+    function applyTagFilter(tag: string) {
+      pills.forEach((p) => {
+        const active = (p.dataset.memoTagBtn || 'all') === tag;
+        p.className = active
+          ? 'memo-tag-pill px-2.5 py-0.5 rounded text-[12px] border border-[var(--cd-accent)] bg-[var(--cd-accent-soft)] text-[var(--cd-ink-strong)] font-medium cursor-pointer transition'
+          : 'memo-tag-pill px-2.5 py-0.5 rounded text-[12px] border border-[var(--cd-border)] text-[var(--cd-muted)] hover:text-[var(--cd-ink-strong)] cursor-pointer transition';
+      });
+
+      const visible: HTMLElement[] = [];
+      memoEls.forEach((el) => {
+        const itemTags = (el.dataset.memoTags || '').split(',').filter(Boolean);
+        const match = tag === 'all' || itemTags.includes(tag);
+        el.classList.toggle('hidden', !match);
+        if (match) visible.push(el);
+      });
+
+      // Keep timeline connector clean on the last visible item
+      memoEls.forEach((el) => {
+        const conn = el.querySelector<HTMLElement>('[data-memo-connector]');
+        if (conn) conn.style.display = '';
+      });
+      const lastVisible = visible[visible.length - 1];
+      const lastConn = lastVisible?.querySelector<HTMLElement>('[data-memo-connector]');
+      if (lastConn) lastConn.style.display = 'none';
+    }
+
+    pills.forEach((p) => {
+      p.addEventListener('click', () => applyTagFilter(p.dataset.memoTagBtn || 'all'));
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-filter-tag]').forEach((inlineTag) => {
+      inlineTag.addEventListener('click', () => {
+        applyTagFilter(inlineTag.dataset.filterTag || 'all');
+      });
+    });
+  </script>
+</BaseLayout>

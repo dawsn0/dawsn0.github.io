@@ -1,0 +1,167 @@
+---
+import { SITE, isNavActive } from '../site.config';
+
+interface Props {
+  /** 当前页面路径，用于页脚的导航高亮 */
+  currentPath?: string;
+  /** 仅根路径展示模板版权声明 */
+  showCredit?: boolean;
+}
+
+const { currentPath = '/', showCredit = false } = Astro.props;
+const year = new Date().getFullYear();
+
+const homeFooterLinks = [
+  ...SITE.nav.map((item) => ({ label: item.label, href: item.href, external: false })),
+  { label: 'RSS', href: '/rss.xml', external: true },
+];
+---
+
+{
+  showCredit ? (
+    <footer class="mt-20 pt-6 border-t border-[var(--cd-border)]">
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5">
+        <nav class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-[var(--cd-muted)]" aria-label="页脚导航">
+          {
+            homeFooterLinks.map((item) => {
+              const active = !item.external && isNavActive(item.href, currentPath);
+              return (
+                <a
+                  href={item.href}
+                  target={item.external ? '_blank' : undefined}
+                  rel={item.external ? 'noopener' : undefined}
+                  aria-current={active ? 'page' : undefined}
+                  class:list={[
+                    'no-underline transition-colors',
+                    active
+                      ? 'text-[var(--cd-ink-strong)]'
+                      : 'text-[var(--cd-muted)] hover:text-[var(--cd-accent)]',
+                  ]}
+                >
+                  {item.label}
+                </a>
+              );
+            })
+          }
+        </nav>
+
+        <button
+          type="button"
+          data-action="scroll-top"
+          class="group inline-flex items-center gap-1 text-[12px] text-[var(--cd-faint)] hover:text-[var(--cd-accent)] cursor-pointer transition-colors"
+          aria-label="回到页面顶部"
+        >
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="transition-transform duration-200 group-hover:-translate-y-0.5"
+            aria-hidden="true"
+          >
+            <path d="M12 19V5"></path>
+            <path d="m5 12 7-7 7 7"></path>
+          </svg>
+          <span>回到顶部</span>
+        </button>
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[11.5px] leading-relaxed text-[var(--cd-faint)] opacity-80">
+        <p class="m-0 tabular-nums">{`© 2025–${year} ${SITE.author}`}</p>
+        <p class="m-0 text-right">
+          主题改编自{' '}
+          <a
+            href="https://github.com/LynkXu/lynkxu.github.io"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hover:text-[var(--cd-accent)] no-underline transition-colors"
+          >LynkXu</a>
+        </p>
+      </div>
+    </footer>
+  ) : (
+    <footer class="mt-20 pt-6 border-t border-[var(--cd-border)]">
+      <div class="flex flex-col items-center gap-3 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-4">
+        <nav
+          class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[12.5px] md:order-2"
+          aria-label="页脚导航"
+        >
+          {
+            SITE.nav.map((item) => {
+              const active = isNavActive(item.href, currentPath);
+              return (
+                <a
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  class:list={[
+                    'no-underline transition-colors',
+                    active
+                      ? 'text-[var(--cd-ink-strong)]'
+                      : 'text-[var(--cd-muted)] hover:text-[var(--cd-accent)]',
+                  ]}
+                >
+                  {item.label}
+                </a>
+              );
+            })
+          }
+        </nav>
+
+        <div class="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12px] text-[var(--cd-faint)] md:contents">
+          <p class="m-0 tabular-nums whitespace-nowrap md:order-1 md:justify-self-start">
+            {`© 2025–${year} ${SITE.author}`}
+          </p>
+
+          <span class="h-3 w-px bg-[var(--cd-border-strong)] opacity-60 md:hidden" aria-hidden="true"></span>
+
+          <div class="inline-flex items-center gap-2.5 whitespace-nowrap md:order-3 md:justify-self-end">
+            <a
+              href="/rss.xml"
+              target="_blank"
+              rel="noopener"
+              class="text-[var(--cd-faint)] hover:text-[var(--cd-accent)] no-underline transition-colors"
+            >
+              RSS
+            </a>
+            <span class="h-3 w-px bg-[var(--cd-border-strong)] opacity-60" aria-hidden="true"></span>
+            <button
+              type="button"
+              data-action="scroll-top"
+              class="group inline-flex items-center gap-1 text-[12px] text-[var(--cd-faint)] hover:text-[var(--cd-accent)] cursor-pointer transition-colors"
+              aria-label="回到页面顶部"
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="transition-transform duration-200 group-hover:-translate-y-0.5"
+                aria-hidden="true"
+              >
+                <path d="M12 19V5"></path>
+                <path d="m5 12 7-7 7 7"></path>
+              </svg>
+              <span>回到顶部</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  )
+}
+
+<script>
+  document.querySelectorAll('[data-action="scroll-top"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+</script>

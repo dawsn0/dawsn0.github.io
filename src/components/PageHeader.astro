@@ -1,0 +1,27 @@
+---
+interface Props {
+  title: string;
+  meta?: string;
+}
+
+const { title, meta } = Astro.props;
+---
+
+<header class="mb-8">
+  <div class="flex flex-wrap items-baseline justify-between gap-3">
+    <h1 class="m-0 font-serif-editorial text-[26px] font-semibold leading-tight tracking-[-0.02em] text-[var(--cd-ink-strong)]">
+      {title}
+    </h1>
+    <slot name="action" />
+  </div>
+
+  {
+    meta && (
+      <p class="mt-2 mb-0 text-[13px] font-mono-code tabular-nums text-[var(--cd-faint)]">
+        {meta}
+      </p>
+    )
+  }
+
+  <slot />
+</header>

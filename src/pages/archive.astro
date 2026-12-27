@@ -1,0 +1,152 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import ArchiveHeatmap from '../components/ArchiveHeatmap.astro';
+import { getArchiveData } from '../lib/content';
+
+const { entries, yearGroups, heatmaps, countsByType } = await getArchiveData();
+const seenDates = new Set<string>();
+
+function plural(count: number, singular: string, pluralWord: string): string {
+  return count === 1 ? singular : pluralWord;
+}
+---
+
+<BaseLayout
+  title="Archive"
+  description="Chronological archive and yearly activity heatmap across Posts, Memos, and Context."
+  wide
+>
+  <PageHeader
+    title="Archive"
+    meta={`${entries.length} ${plural(entries.length, 'entry', 'entries')} · ${countsByType.post} ${plural(countsByType.post, 'post', 'posts')} · ${countsByType.memo} ${plural(countsByType.memo, 'memo', 'memos')} · ${countsByType.context} context`}
+  />
+
+  <ArchiveHeatmap heatmaps={heatmaps} />
+
+  {
+    yearGroups.length > 0 ? (
+      <div class="flex flex-col gap-14">
+        {yearGroups.map(({ year, entries: yearEntries }) => (
+          <section aria-labelledby={`archive-year-${year}`}>
+            <div class="flex items-baseline gap-3 mb-5">
+              <h2
+                id={`archive-year-${year}`}
+                class="m-0 font-serif-editorial text-[20px] font-semibold tracking-[-0.015em] tabular-nums text-[var(--cd-ink-strong)]"
+              >
+                {year}
+              </h2>
+              <span class="text-[12px] font-mono-code tabular-nums text-[var(--cd-faint)]/75">
+                {`${yearEntries.length} ${plural(yearEntries.length, 'entry', 'entries')}`}
+              </span>
+            </div>
+
+            <ul class="list-none m-0 p-0 flex flex-col gap-1">
+              {yearEntries.map((entry) => {
+                const isFirstForDate = !seenDates.has(entry.dateStr);
+                if (isFirstForDate) seenDates.add(entry.dateStr);
+
+                return (
+                  <li
+                    id={isFirstForDate ? `archive-date-${entry.dateStr}` : undefined}
+                    data-archive-date={entry.dateStr}
+                    data-archive-type={entry.type}
+                    class="archive-entry-item -mx-3.5"
+                  >
+                    <a
+                      href={entry.url}
+                      class="py-3.5 px-3.5 rounded-[6px] hover:bg-[var(--cd-panel)]/55 flex items-baseline gap-6 sm:gap-8 no-underline transition-colors group"
+                    >
+                      <time
+                        datetime={entry.date.toISOString()}
+                        class="w-[46px] text-[13px] font-mono-code tabular-nums text-[var(--cd-faint)] shrink-0"
+                      >
+                        {entry.monthDay}
+                      </time>
+
+                      <span
+                        class:list={[
+                          'min-w-0 flex-1 truncate leading-[1.6] transition-colors group-hover:text-[var(--cd-accent)]',
+                          entry.type === 'memo'
+                            ? 'text-[15px] text-[var(--cd-text)]'
+                            : 'font-serif-editorial text-[16px] font-medium text-[var(--cd-ink-strong)]',
+                        ]}
+                      >
+                        {entry.title}
+                      </span>
+
+                      <span
+                        class:list={[
+                          'text-[11.5px] font-mono-code tracking-[0.02em] shrink-0 transition-colors',
+                          entry.type === 'post'
+                            ? 'text-[var(--cd-accent)]/75 group-hover:text-[var(--cd-accent)]'
+                            : 'text-[var(--cd-faint)]/55 group-hover:text-[var(--cd-muted)]',
+                        ]}
+                      >
+                        {entry.typeLabel}
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
+    ) : (
+      <p class="py-16 text-center text-[14px] text-[var(--cd-faint)]">No entries yet.</p>
+    )
+  }
+
+  <script>
+    const HASH_PREFIX = '#archive-date-';
+
+    function highlightDate(dateStr: string, shouldScroll = true) {
+      document.querySelectorAll('.archive-entry-item.is-date-target').forEach((el) => {
+        el.classList.remove('is-date-target');
+      });
+
+      const matches = Array.from(
+        document.querySelectorAll<HTMLElement>(`.archive-entry-item[data-archive-date="${dateStr}"]`)
+      );
+      if (matches.length === 0) return;
+
+      matches.forEach((el) => el.classList.add('is-date-target'));
+
+      const year = dateStr.slice(0, 4);
+      const switchYear = (window as unknown as Record<string, unknown>).__switchArchiveHeatmapYear__;
+      if (typeof switchYear === 'function') {
+        (switchYear as (y: string) => void)(year);
+      }
+
+      if (shouldScroll) {
+        matches[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function syncFromHash(shouldScroll = true) {
+      const hash = window.location.hash;
+      if (!hash.startsWith(HASH_PREFIX)) return;
+      const dateStr = hash.slice(HASH_PREFIX.length);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        highlightDate(dateStr, shouldScroll);
+      }
+    }
+
+    document.querySelectorAll<HTMLAnchorElement>('a.archive-heat-day[data-heat-date]').forEach((cell) => {
+      cell.addEventListener('click', (e) => {
+        const dateStr = cell.dataset.heatDate;
+        if (!dateStr) return;
+        e.preventDefault();
+        const nextHash = `${HASH_PREFIX}${dateStr}`;
+        if (window.location.hash !== nextHash) {
+          window.history.replaceState(null, '', nextHash);
+        }
+        highlightDate(dateStr, true);
+      });
+    });
+
+    window.addEventListener('hashchange', () => syncFromHash(true));
+    syncFromHash(true);
+  </script>
+</BaseLayout>

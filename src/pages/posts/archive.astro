@@ -1,0 +1,24 @@
+---
+import { SITE } from '../../site.config';
+
+const canonicalUrl = new URL('/archive', Astro.site || SITE.siteUrl).toString();
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta http-equiv="refresh" content="0;url=/archive" />
+    <title>正在跳转 · {SITE.title}</title>
+    <script is:inline>
+      window.location.replace('/archive' + (window.location.hash || ''));
+    </script>
+  </head>
+  <body>
+    <p>
+      正在前往 <a href="/archive">Archive</a>…
+    </p>
+  </body>
+</html>

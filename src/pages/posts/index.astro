@@ -1,0 +1,24 @@
+---
+import { SITE } from '../../site.config';
+
+const canonicalUrl = new URL('/', Astro.site || SITE.siteUrl).toString();
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta http-equiv="refresh" content="0;url=/" />
+    <title>正在跳转 · {SITE.title}</title>
+    <script is:inline>
+      window.location.replace('/');
+    </script>
+  </head>
+  <body>
+    <p>
+      正在前往 <a href="/">Posts</a>…
+    </p>
+  </body>
+</html>

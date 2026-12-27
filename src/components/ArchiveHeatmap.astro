@@ -1,0 +1,298 @@
+---
+import type { YearlyHeatmapData } from '../lib/content';
+
+interface Props {
+  heatmaps: YearlyHeatmapData[];
+}
+
+const { heatmaps } = Astro.props;
+const defaultMap = heatmaps[0];
+const defaultCaption = 'Posts · Memos · Context';
+
+function plural(count: number, singular: string, pluralWord: string): string {
+  return count === 1 ? singular : pluralWord;
+}
+---
+
+{
+  defaultMap && (
+    <section class="archive-heat border-b border-[var(--cd-border)] pb-8 mb-12" aria-label="Yearly activity heatmap">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 class="m-0 text-[15.5px] font-medium tracking-[-0.01em] text-[var(--cd-ink-strong)]">
+            Activity
+          </h2>
+          <p
+            id="archive-heat-stats"
+            class="mt-1 mb-0 text-[12.5px] font-mono-code tabular-nums text-[var(--cd-faint)]"
+          >
+            {`${defaultMap.totalCount} ${plural(defaultMap.totalCount, 'entry', 'entries')} · ${defaultMap.activeDays} ${plural(defaultMap.activeDays, 'day', 'days')} in ${defaultMap.year}`}
+          </p>
+        </div>
+
+        <label class="inline-flex items-center gap-2.5 text-[12.5px] text-[var(--cd-faint)]">
+          <span>Year</span>
+          <select
+            id="archive-year-select"
+            data-archive-year-select
+            aria-label="Select heatmap year"
+            class="px-3 py-1.5 rounded-[6px] border border-[var(--cd-border)] bg-[var(--cd-panel)] text-[12.5px] font-mono-code tabular-nums text-[var(--cd-ink-strong)] cursor-pointer hover:border-[var(--cd-border-strong)] focus:outline-none focus:border-[var(--cd-accent)] transition-colors"
+          >
+            {heatmaps.map((hm) => (
+              <option
+                value={String(hm.year)}
+                data-total={String(hm.totalCount)}
+                data-days={String(hm.activeDays)}
+              >
+                {hm.year}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {heatmaps.map((hm, idx) => (
+        <div data-heatmap-year={String(hm.year)} class:list={[idx !== 0 && 'hidden']}>
+          <div class="archive-heat-scroll no-scrollbar">
+            <div class="archive-heat-chart" style={`--weeks: ${hm.weeks};`}>
+              <span aria-hidden="true"></span>
+
+              <div class="archive-heat-months" aria-hidden="true">
+                {hm.months.map((m) => (
+                  <span class="archive-heat-month" style={`grid-column: ${m.col};`}>
+                    {m.label}
+                  </span>
+                ))}
+              </div>
+
+              <div class="archive-heat-weekdays" aria-hidden="true">
+                <span class="archive-heat-weekday" style="grid-row: 2;">Mon</span>
+                <span class="archive-heat-weekday" style="grid-row: 4;">Wed</span>
+                <span class="archive-heat-weekday" style="grid-row: 6;">Fri</span>
+              </div>
+
+              <div class="archive-heat-days" role="grid" aria-label={`Daily activity in ${hm.year}`}>
+                {Array.from({ length: hm.leadingSpacers }).map(() => (
+                  <span class="archive-heat-spacer" aria-hidden="true" />
+                ))}
+
+                {hm.cells.map((cell) => {
+                  if (cell.count > 0) {
+                    const countLabel = `${cell.count} ${plural(cell.count, 'entry', 'entries')}`;
+                    const shown = cell.titles.slice(0, 4);
+                    const extra = cell.titles.length > 4 ? `\n+${cell.count - 4} more` : '';
+                    const titleAttr = `${cell.dateStr} · ${countLabel}\n${shown.join('\n')}${extra}`;
+                    const previewAttr = `${cell.dateStr} · ${countLabel} · ${cell.titles[0]}`;
+                    return (
+                      <a
+                        href={`#archive-date-${cell.dateStr}`}
+                        class="archive-heat-day is-active"
+                        data-level={cell.level}
+                        data-heat-date={cell.dateStr}
+                        data-heat-preview={previewAttr}
+                        title={titleAttr}
+                        aria-label={`${cell.dateStr}, ${countLabel}: ${cell.titles.join('; ')}. Jump to entries`}
+                      />
+                    );
+                  }
+
+                  const emptyText = `${cell.dateStr} · No updates`;
+                  return (
+                    <span
+                      class="archive-heat-day"
+                      data-level="0"
+                      data-heat-date={cell.dateStr}
+                      data-heat-preview={emptyText}
+                      title={emptyText}
+                      aria-hidden="true"
+                    />
+                  );
+                })}
+
+                {Array.from({ length: hm.trailingSpacers }).map(() => (
+                  <span class="archive-heat-spacer" aria-hidden="true" />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
+
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11.5px] text-[var(--cd-faint)]">
+        <span
+          id="archive-heat-caption"
+          data-default-caption={defaultCaption}
+          class="font-mono-code tabular-nums truncate max-w-full sm:max-w-[70%]"
+        >
+          {defaultCaption}
+        </span>
+
+        <div class="inline-flex items-center gap-1.5 shrink-0 ml-auto" aria-hidden="true">
+          <span>Less</span>
+          <span class="archive-heat-legend-cell" data-level="0" />
+          <span class="archive-heat-legend-cell" data-level="1" />
+          <span class="archive-heat-legend-cell" data-level="2" />
+          <span class="archive-heat-legend-cell" data-level="3" />
+          <span class="archive-heat-legend-cell" data-level="4" />
+          <span>More</span>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .archive-heat-scroll {
+    overflow-x: auto;
+    padding: 4px 2px;
+    margin: -4px -2px;
+  }
+
+  .archive-heat-chart {
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    grid-template-rows: 20px auto;
+    gap: 8px;
+    min-width: 650px;
+  }
+
+  .archive-heat-months {
+    display: grid;
+    grid-template-columns: repeat(var(--weeks, 53), minmax(0, 1fr));
+    column-gap: 3.5px;
+    align-items: end;
+  }
+
+  .archive-heat-month {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1;
+    color: var(--cd-faint);
+    white-space: nowrap;
+  }
+
+  .archive-heat-weekdays {
+    display: grid;
+    grid-template-rows: repeat(7, 1fr);
+    row-gap: 3.5px;
+    align-items: center;
+  }
+
+  .archive-heat-weekday {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    line-height: 1;
+    color: var(--cd-faint);
+  }
+
+  .archive-heat-days {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: repeat(var(--weeks, 53), minmax(0, 1fr));
+    grid-template-rows: repeat(7, 1fr);
+    gap: 3.5px;
+  }
+
+  .archive-heat-day,
+  .archive-heat-spacer {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 2px;
+  }
+
+  .archive-heat-day[data-level='0'],
+  .archive-heat-legend-cell[data-level='0'] {
+    background-color: var(--cd-heat-0);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--cd-border) 55%, transparent);
+  }
+
+  .archive-heat-day[data-level='1'],
+  .archive-heat-legend-cell[data-level='1'] {
+    background-color: var(--cd-heat-1);
+  }
+
+  .archive-heat-day[data-level='2'],
+  .archive-heat-legend-cell[data-level='2'] {
+    background-color: var(--cd-heat-2);
+  }
+
+  .archive-heat-day[data-level='3'],
+  .archive-heat-legend-cell[data-level='3'] {
+    background-color: var(--cd-heat-3);
+  }
+
+  .archive-heat-day[data-level='4'],
+  .archive-heat-legend-cell[data-level='4'] {
+    background-color: var(--cd-heat-4);
+  }
+
+  .archive-heat-day.is-active {
+    cursor: pointer;
+    text-decoration: none;
+    transition: outline-color 0.12s ease, opacity 0.12s ease;
+  }
+
+  .archive-heat-day.is-active:hover,
+  .archive-heat-day.is-active:focus-visible {
+    outline: 1.5px solid var(--cd-ink-strong);
+    outline-offset: 1px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .archive-heat-legend-cell {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+</style>
+
+<script>
+  const yearSelect = document.getElementById('archive-year-select') as HTMLSelectElement | null;
+  const statsEl = document.getElementById('archive-heat-stats');
+  const captionEl = document.getElementById('archive-heat-caption');
+  const yearPanels = Array.from(document.querySelectorAll<HTMLElement>('[data-heatmap-year]'));
+
+  function switchHeatmapYear(year: string) {
+    yearPanels.forEach((panel) => {
+      panel.classList.toggle('hidden', panel.dataset.heatmapYear !== year);
+    });
+
+    if (yearSelect && statsEl) {
+      const opt = Array.from(yearSelect.options).find((o) => o.value === year);
+      if (opt) {
+        yearSelect.value = year;
+        const total = Number(opt.dataset.total || '0');
+        const days = Number(opt.dataset.days || '0');
+        const entryWord = total === 1 ? 'entry' : 'entries';
+        const dayWord = days === 1 ? 'day' : 'days';
+        statsEl.textContent = `${total} ${entryWord} · ${days} ${dayWord} in ${year}`;
+      }
+    }
+  }
+
+  yearSelect?.addEventListener('change', () => {
+    switchHeatmapYear(yearSelect.value);
+  });
+
+  if (captionEl) {
+    const defaultText = captionEl.dataset.defaultCaption || 'Posts · Memos · Context';
+    const resetCaption = () => {
+      captionEl.textContent = defaultText;
+    };
+
+    document.querySelectorAll<HTMLElement>('.archive-heat-day[data-heat-preview]').forEach((cell) => {
+      const show = () => {
+        captionEl.textContent = cell.dataset.heatPreview || defaultText;
+      };
+      cell.addEventListener('mouseenter', show);
+      cell.addEventListener('focus', show);
+      cell.addEventListener('mouseleave', resetCaption);
+      cell.addEventListener('blur', resetCaption);
+    });
+  }
+
+  (window as unknown as Record<string, unknown>).__switchArchiveHeatmapYear__ = switchHeatmapYear;
+</script>

@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { SITE } from '../site.config';
+import { getAllPosts, getPostSlug, getPostExcerpt } from '../lib/content';
+import { formatDate } from '../lib/format';
+
+const allPosts = await getAllPosts();
+const postItems = allPosts.map((post) => {
+  const slug = getPostSlug(post);
+  const excerpt = getPostExcerpt(post, 120);
+  return { post, slug, excerpt };
+});
+---
+
+<BaseLayout description={SITE.description}>
+  <PageHeader title="Posts" />
+
+  {
+    postItems.length > 0 ? (
+      <section aria-label="文章列表">
+        <div class="flex flex-col gap-[26px]">
+          {postItems.map(({ post, slug, excerpt }) => (
+            <article>
+              <a href={`/posts/${slug}`} class="block no-underline group">
+                <h2 class="m-0 inline font-serif-editorial text-[18px] font-semibold leading-[1.5] text-[var(--cd-ink-strong)] underline decoration-[var(--cd-ink-strong)]/22 decoration-1 underline-offset-[0.24em] group-hover:text-[var(--cd-accent)] group-hover:decoration-[var(--cd-accent)] transition-colors">
+                  {post.data.title}
+                </h2>
+
+                {excerpt && (
+                  <p class="mt-1.5 mb-0 font-serif-editorial text-[14.5px] leading-[1.72] text-[var(--cd-muted)] line-clamp-2">
+                    {excerpt}
+                  </p>
+                )}
+
+                <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] tabular-nums text-[var(--cd-faint)]">
+                  <time datetime={post.data.date.toISOString()}>
+                    发布于：{formatDate(post.data.date)}
+                  </time>
+                </div>
+              </a>
+            </article>
+          ))}
+        </div>
+      </section>
+    ) : (
+      <p class="py-14 text-center text-[14px] text-[var(--cd-faint)]">暂无文章</p>
+    )
+  }
+</BaseLayout>

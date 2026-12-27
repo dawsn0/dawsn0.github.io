@@ -1,0 +1,253 @@
+---
+import '../styles/global.css';
+import { SITE } from '../site.config';
+import Sidebar from '../components/Sidebar.astro';
+import MobileHeader from '../components/MobileHeader.astro';
+import Footer from '../components/Footer.astro';
+import Lightbox from '../components/Lightbox.astro';
+import SearchModal from '../components/SearchModal.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  wide?: boolean;
+  showReadingProgress?: boolean;
+}
+
+const {
+  title,
+  description = SITE.description,
+  wide = false,
+  showReadingProgress = false,
+} = Astro.props;
+
+const pageTitle = title ? `${title} · ${SITE.title}` : SITE.title;
+const currentPath = Astro.url.pathname;
+const canonicalURL = new URL(currentPath, Astro.site || SITE.siteUrl);
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalURL} />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
+
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE.author} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalURL} />
+
+    <!-- Editorial Web Fonts (non-blocking with graceful local CJK fallbacks) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400&family=Noto+Serif+SC:wght@400;600;700&family=Onest:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Prevent Flash of Incorrect Theme / Reading Mode -->
+    <script is:inline>
+      (function () {
+        const stored = localStorage.getItem('cd-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored === 'dark' || stored === 'light' ? stored : prefersDark ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+
+        const reading = sessionStorage.getItem('cd-reading');
+        if (reading === 'immersive') {
+          document.documentElement.setAttribute('data-reading', 'immersive');
+        }
+      })();
+    </script>
+  </head>
+
+  <body>
+    <MobileHeader currentPath={currentPath} showProgress={showReadingProgress} />
+
+    <!-- Floating Exit Pill when Immersive Mode is active -->
+    <button
+      type="button"
+      data-action="toggle-immersive"
+      class="immersive-exit-pill fixed top-5 right-5 z-40 items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--cd-border)] bg-[var(--cd-bg)]/90 backdrop-blur-xs text-[12px] text-[var(--cd-muted)] hover:text-[var(--cd-accent)] hover:border-[var(--cd-accent)] cursor-pointer transition"
+      aria-label="退出沉浸阅读模式"
+    >
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 6 6 18M6 6l12 12"></path>
+      </svg>
+      <span>退出沉浸阅读</span>
+    </button>
+
+    <div class="cd-shell">
+      <Sidebar currentPath={currentPath} />
+      <div class="cd-divider" aria-hidden="true"></div>
+
+      <div class="cd-content">
+        <main class:list={['cd-content__inner', wide && 'cd-content__inner--wide']}>
+          <slot />
+        </main>
+        <div class:list={['cd-content__footer w-full max-w-[710px]', wide && 'max-w-[760px]']}>
+          <Footer currentPath={currentPath} showCredit={currentPath === '/'} />
+        </div>
+      </div>
+    </div>
+
+    <Lightbox />
+    <SearchModal />
+
+    <!-- Toast Notification for Copy Actions -->
+    <div
+      id="copy-toast"
+      class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 px-3.5 py-1.5 rounded-full bg-[var(--cd-ink-strong)] text-[var(--cd-bg)] text-[12.5px]"
+      role="status"
+      aria-live="polite"
+    >
+    </div>
+
+    <script>
+      let toastTimer: number | undefined;
+      function showToast(msg: string) {
+        const toast = document.getElementById('copy-toast');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.remove('opacity-0', 'translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 1800);
+      }
+
+      // Theme Toggle
+      document.querySelectorAll('[data-action="toggle-theme"]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cur = document.documentElement.getAttribute('data-theme') || 'light';
+          const next = cur === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          document.documentElement.classList.toggle('dark', next === 'dark');
+          localStorage.setItem('cd-theme', next);
+        });
+      });
+
+      // Immersive Reading Mode Toggle
+      document.querySelectorAll('[data-action="toggle-immersive"]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const isImmersive = document.documentElement.getAttribute('data-reading') === 'immersive';
+          if (isImmersive) {
+            document.documentElement.removeAttribute('data-reading');
+            sessionStorage.removeItem('cd-reading');
+          } else {
+            document.documentElement.setAttribute('data-reading', 'immersive');
+            sessionStorage.setItem('cd-reading', 'immersive');
+            showToast('已进入沉浸阅读模式');
+          }
+        });
+      });
+
+      // Copy Email / Text Triggers
+      async function copyTextToClipboard(text: string): Promise<boolean> {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch {
+          // Fallback below
+        }
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          ta.style.pointerEvents = 'none';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
+        } catch {
+          return false;
+        }
+      }
+
+      document.querySelectorAll<HTMLElement>('[data-copy-text]').forEach((el) => {
+        let resetTimer: number | undefined;
+        el.addEventListener('click', async () => {
+          const val = el.dataset.copyText || '';
+          if (!val) return;
+          const ok = await copyTextToClipboard(val);
+          const label = el.querySelector<HTMLElement>('[data-copy-label]');
+          if (ok) {
+            // Inline feedback (label swap) when available, otherwise fall back to toast
+            if (label) {
+              if (!label.dataset.copyOrig) label.dataset.copyOrig = label.textContent || '';
+              label.textContent = label.dataset.copyDone || '已复制';
+            } else {
+              showToast(`已复制：${val}`);
+            }
+            el.setAttribute('data-copied', 'true');
+            if (resetTimer) window.clearTimeout(resetTimer);
+            resetTimer = window.setTimeout(() => {
+              el.removeAttribute('data-copied');
+              if (label && label.dataset.copyOrig !== undefined) label.textContent = label.dataset.copyOrig;
+            }, 1800);
+          } else {
+            showToast('复制失败，请手动复制');
+          }
+        });
+      });
+
+      // Enhance Code Blocks with Language Bar & Copy Button
+      document.querySelectorAll<HTMLPreElement>('.editorial-prose pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-block-wrapper')) return;
+        const lang = (pre.dataset.language || 'text').toLowerCase();
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrapper';
+
+        const header = document.createElement('div');
+        header.className = 'code-block-header';
+        header.innerHTML = `
+          <span>${lang}</span>
+          <button type="button" class="code-copy-btn hover:text-[var(--cd-accent)] cursor-pointer transition-colors">复制</button>
+        `;
+
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(header);
+        wrapper.appendChild(pre);
+
+        const copyBtn = header.querySelector('.code-copy-btn');
+        copyBtn?.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(pre.innerText);
+            copyBtn.textContent = '已复制';
+            window.setTimeout(() => {
+              copyBtn.textContent = '复制';
+            }, 1600);
+          } catch {
+            copyBtn.textContent = '失败';
+          }
+        });
+      });
+
+      // Mobile Reading Progress Bar
+      const progressBar = document.getElementById('mobile-reading-progress');
+      if (progressBar) {
+        const updateProgress = () => {
+          const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = docHeight > 0 ? Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100)) : 0;
+          progressBar.style.width = `${pct}%`;
+        };
+        window.addEventListener('scroll', updateProgress, { passive: true });
+        updateProgress();
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,198 @@
+---
+import { getActivityHeatmap } from '../lib/content';
+
+const { months } = await getActivityHeatmap(3);
+const defaultCaption = 'Last 3 months';
+---
+
+<div class="flex flex-col items-end" aria-label="Last 3 months activity heatmap">
+  <div class="activity-heat-months">
+    {
+      months.map((m) => (
+        <div class="activity-heat-month">
+          <span class="activity-heat-label">{m.label}</span>
+          <div
+            class="activity-heat-grid"
+            style={`--month-weeks: ${m.weeks};`}
+            role="grid"
+            aria-label={`${m.year}年${m.label}活动记录`}
+          >
+            {Array.from({ length: m.leadingSpacers }).map(() => (
+              <span class="activity-heat-spacer" aria-hidden="true" />
+            ))}
+
+            {m.cells.map((cell) => {
+              const label =
+                cell.count > 0
+                  ? `${cell.dateStr} · ${cell.count} ${cell.count === 1 ? 'update' : 'updates'}`
+                  : `${cell.dateStr} · No updates`;
+
+              if (cell.count > 0) {
+                return (
+                  <a
+                    href={`/archive#archive-date-${cell.dateStr}`}
+                    class:list={['activity-heat-cell', 'is-active', cell.isToday && 'is-today']}
+                    data-level={cell.level}
+                    data-heat-date={cell.dateStr}
+                    data-heat-count={cell.count}
+                    title={label}
+                    aria-label={`${label}. View in archive`}
+                  />
+                );
+              }
+
+              return (
+                <span
+                  class:list={[
+                    'activity-heat-cell',
+                    cell.isToday && 'is-today',
+                    cell.isFuture && 'is-future',
+                  ]}
+                  data-level="0"
+                  data-heat-date={cell.dateStr}
+                  data-heat-count="0"
+                  title={label}
+                />
+              );
+            })}
+          </div>
+        </div>
+      ))
+    }
+  </div>
+
+  <div
+    id="heatmap-status"
+    data-default-text={defaultCaption}
+    class="mt-2 text-[11px] tabular-nums text-[var(--cd-faint)] text-right h-4 transition-colors"
+  >
+    {defaultCaption}
+  </div>
+</div>
+
+<style>
+  .activity-heat-months {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+  }
+
+  .activity-heat-month {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    text-align: left;
+  }
+
+  .activity-heat-label {
+    font-size: 11px;
+    line-height: 1.1;
+    color: var(--cd-faint);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+  }
+
+  .activity-heat-grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(7, 9px);
+    grid-template-columns: repeat(var(--month-weeks, 5), 9px);
+    gap: 2px;
+  }
+
+  .activity-heat-cell,
+  .activity-heat-spacer {
+    display: block;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+  }
+
+  .activity-heat-cell {
+    transition: opacity 0.14s ease, transform 0.14s ease;
+  }
+
+  .activity-heat-cell:hover {
+    opacity: 0.82;
+  }
+
+  .activity-heat-cell[data-level='0'] {
+    background-color: var(--cd-heat-0);
+  }
+
+  .activity-heat-cell[data-level='1'] {
+    background-color: var(--cd-heat-1);
+  }
+
+  .activity-heat-cell[data-level='2'] {
+    background-color: var(--cd-heat-2);
+  }
+
+  .activity-heat-cell[data-level='3'] {
+    background-color: var(--cd-heat-3);
+  }
+
+  .activity-heat-cell[data-level='4'] {
+    background-color: var(--cd-heat-4);
+  }
+
+  .activity-heat-cell.is-active {
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .activity-heat-cell.is-active:focus-visible {
+    outline: 1.5px solid var(--cd-ink-strong);
+    outline-offset: 1px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .activity-heat-cell.is-today {
+    box-shadow: inset 0 0 0 1.25px var(--cd-accent);
+  }
+</style>
+
+<script>
+  function initSidebarHeatmap() {
+    const label = document.getElementById('heatmap-status');
+    const cells = Array.from(document.querySelectorAll<HTMLElement>('.activity-heat-cell[data-heat-date]'));
+    if (!cells.length) return;
+
+    // Keep today's outline accurate on statically built pages
+    const todayStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+
+    cells.forEach((cell) => {
+      const d = cell.dataset.heatDate || '';
+      cell.classList.toggle('is-today', d === todayStr);
+      cell.classList.toggle('is-future', d > todayStr);
+    });
+
+    if (!label) return;
+    const defaultText = label.dataset.defaultText || 'Last 3 months';
+    const reset = () => {
+      label.textContent = defaultText;
+    };
+
+    cells.forEach((cell) => {
+      const show = () => {
+        const d = cell.dataset.heatDate;
+        const c = Number(cell.dataset.heatCount || '0');
+        label.textContent =
+          c > 0 ? `${d} · ${c} ${c === 1 ? 'update' : 'updates'}` : `${d} · No updates`;
+      };
+      cell.addEventListener('mouseenter', show);
+      cell.addEventListener('focus', show);
+      cell.addEventListener('mouseleave', reset);
+      cell.addEventListener('blur', reset);
+    });
+  }
+
+  initSidebarHeatmap();
+</script>

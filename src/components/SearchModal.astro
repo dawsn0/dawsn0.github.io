@@ -1,0 +1,227 @@
+<div
+  id="search-modal"
+  class="fixed inset-0 z-50 hidden items-start justify-center bg-black/45 backdrop-blur-xs pt-[10vh] px-4"
+  role="dialog"
+  aria-modal="true"
+  aria-label="全局内容搜索"
+>
+  <div class="w-full max-w-xl rounded-md border border-[var(--cd-border)] bg-[var(--cd-bg)] shadow-xl overflow-hidden">
+    <div class="flex items-center gap-3 px-4 py-3 border-b border-[var(--cd-border)]">
+      <svg class="text-[var(--cd-faint)] shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <input
+        id="search-input"
+        type="search"
+        autocomplete="off"
+        placeholder="Search posts, memos, context, or tags..."
+        class="w-full bg-transparent text-[14.5px] text-[var(--cd-ink-strong)] placeholder:text-[var(--cd-faint)] focus:outline-none"
+      />
+      <kbd class="px-1.5 py-0.5 text-[11px] font-mono-code rounded border border-[var(--cd-border)] text-[var(--cd-faint)] shrink-0">
+        ESC
+      </kbd>
+    </div>
+
+    <div class="flex items-center gap-1.5 px-4 py-2 border-b border-[var(--cd-border)] bg-[var(--cd-panel)] text-[12px]">
+      <button type="button" data-search-tab="all" class="search-tab-btn px-2.5 py-1 rounded text-[var(--cd-ink-strong)] bg-[var(--cd-bg)] border border-[var(--cd-border)] font-medium cursor-pointer">
+        All
+      </button>
+      <button type="button" data-search-tab="post" class="search-tab-btn px-2.5 py-1 rounded text-[var(--cd-muted)] hover:text-[var(--cd-ink-strong)] border border-transparent cursor-pointer">
+        Posts
+      </button>
+      <button type="button" data-search-tab="memo" class="search-tab-btn px-2.5 py-1 rounded text-[var(--cd-muted)] hover:text-[var(--cd-ink-strong)] border border-transparent cursor-pointer">
+        Memos
+      </button>
+      <button type="button" data-search-tab="context" class="search-tab-btn px-2.5 py-1 rounded text-[var(--cd-muted)] hover:text-[var(--cd-ink-strong)] border border-transparent cursor-pointer">
+        Context
+      </button>
+    </div>
+
+    <div id="search-results" class="max-h-[54vh] overflow-y-auto divide-y divide-[var(--cd-border)]">
+      <div class="px-4 py-8 text-center text-[13px] text-[var(--cd-faint)]">
+        Type keywords to search across the site
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between px-4 py-2 border-t border-[var(--cd-border)] bg-[var(--cd-panel)] text-[11.5px] text-[var(--cd-faint)]">
+      <span>↑↓ Select · ↵ Open</span>
+      <span id="search-count" class="tabular-nums"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+  interface SearchItem {
+    type: 'post' | 'memo' | 'context';
+    typeLabel: string;
+    title: string;
+    excerpt: string;
+    date: string;
+    tags: string[];
+    url: string;
+  }
+
+  const modal = document.getElementById('search-modal');
+  const input = document.getElementById('search-input') as HTMLInputElement | null;
+  const resultsEl = document.getElementById('search-results');
+  const countEl = document.getElementById('search-count');
+  const tabBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-search-tab]'));
+
+  let indexCache: SearchItem[] | null = null;
+  let currentTab = 'all';
+  let filtered: SearchItem[] = [];
+  let selectedIdx = 0;
+
+  async function ensureIndex(): Promise<SearchItem[]> {
+    if (indexCache) return indexCache;
+    try {
+      const res = await fetch('/search-index.json');
+      indexCache = (await res.json()) as SearchItem[];
+    } catch {
+      indexCache = [];
+    }
+    return indexCache;
+  }
+
+  function escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderResults() {
+    if (!resultsEl || !countEl) return;
+    if (filtered.length === 0) {
+      resultsEl.innerHTML = `<div class="px-4 py-10 text-center text-[13px] text-[var(--cd-faint)]">No matching results</div>`;
+      countEl.textContent = '0 results';
+      return;
+    }
+
+    countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'result' : 'results'}`;
+    resultsEl.innerHTML = filtered
+      .map((item, idx) => {
+        const active = idx === selectedIdx;
+        const tagsHtml = item.tags
+          .slice(0, 3)
+          .map((t) => `<span class="text-[11px] text-[var(--cd-faint)]">#${escapeHtml(t)}</span>`)
+          .join(' ');
+        return `
+          <a
+            href="${escapeHtml(item.url)}"
+            data-result-idx="${idx}"
+            class="block px-4 py-3 no-underline transition-colors ${
+              active ? 'bg-[var(--cd-accent-soft)]' : 'hover:bg-[var(--cd-panel)]'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-1.5 py-0.5 text-[10.5px] rounded border border-[var(--cd-border)] text-[var(--cd-muted)] shrink-0">
+                  ${escapeHtml(item.typeLabel)}
+                </span>
+                <span class="font-medium text-[14px] text-[var(--cd-ink-strong)] truncate">
+                  ${escapeHtml(item.title)}
+                </span>
+              </div>
+              <span class="text-[11.5px] tabular-nums text-[var(--cd-faint)] shrink-0">${escapeHtml(item.date)}</span>
+            </div>
+            ${
+              item.excerpt
+                ? `<p class="mt-1 text-[12.5px] text-[var(--cd-muted)] line-clamp-2 m-0">${escapeHtml(item.excerpt)}</p>`
+                : ''
+            }
+            ${tagsHtml ? `<div class="mt-1 flex items-center gap-2">${tagsHtml}</div>` : ''}
+          </a>
+        `;
+      })
+      .join('');
+
+    const activeRow = resultsEl.querySelector<HTMLElement>(`[data-result-idx="${selectedIdx}"]`);
+    activeRow?.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function runFilter() {
+    const items = await ensureIndex();
+    const q = (input?.value || '').trim().toLowerCase();
+
+    filtered = items.filter((item) => {
+      if (currentTab !== 'all' && item.type !== currentTab) return false;
+      if (!q) return true;
+      const hay = `${item.title} ${item.excerpt} ${item.tags.join(' ')}`.toLowerCase();
+      return q.split(/\s+/).every((term) => hay.includes(term));
+    });
+
+    selectedIdx = 0;
+    renderResults();
+  }
+
+  function openSearch() {
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+    runFilter();
+    setTimeout(() => input?.focus(), 20);
+  }
+
+  function closeSearch() {
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll('[data-action="open-search"]').forEach((btn) => {
+    btn.addEventListener('click', openSearch);
+  });
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      currentTab = btn.dataset.searchTab || 'all';
+      tabBtns.forEach((b) => {
+        const active = b === btn;
+        b.className = active
+          ? 'search-tab-btn px-2.5 py-1 rounded text-[var(--cd-ink-strong)] bg-[var(--cd-bg)] border border-[var(--cd-border)] font-medium cursor-pointer'
+          : 'search-tab-btn px-2.5 py-1 rounded text-[var(--cd-muted)] hover:text-[var(--cd-ink-strong)] border border-transparent cursor-pointer';
+      });
+      runFilter();
+    });
+  });
+
+  input?.addEventListener('input', runFilter);
+
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeSearch();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (modal?.classList.contains('hidden')) openSearch();
+      else closeSearch();
+      return;
+    }
+
+    if (!modal || modal.classList.contains('hidden')) return;
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeSearch();
+    } else if (e.key === 'ArrowDown' && filtered.length > 0) {
+      e.preventDefault();
+      selectedIdx = (selectedIdx + 1) % filtered.length;
+      renderResults();
+    } else if (e.key === 'ArrowUp' && filtered.length > 0) {
+      e.preventDefault();
+      selectedIdx = (selectedIdx - 1 + filtered.length) % filtered.length;
+      renderResults();
+    } else if (e.key === 'Enter' && filtered[selectedIdx]) {
+      e.preventDefault();
+      const url = filtered[selectedIdx].url;
+      closeSearch();
+      window.location.href = url;
+    }
+  });
+</script>

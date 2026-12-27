@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="404 未找到页面">
+  <section class="py-16">
+    <p class="font-mono-code text-[13px] text-[var(--cd-faint)] m-0">404 · Page Not Found</p>
+    <h1 class="mt-2 font-serif-editorial text-[26px] font-semibold text-[var(--cd-ink-strong)]">
+      这页纸似乎遗落在了别处
+    </h1>
+    <p class="mt-3 text-[14.5px] text-[var(--cd-muted)] leading-relaxed">
+      你要访问的链接不存在或已被移动（全站归档现已整理至 <a href="/archive" class="text-[var(--cd-accent)]">/archive</a>）。
+    </p>
+    <div class="mt-6 flex items-center gap-4 text-[13.5px]">
+      <a
+        href="/"
+        class="px-3.5 py-1.5 rounded border border-[var(--cd-accent)] bg-[var(--cd-accent-soft)] text-[var(--cd-ink-strong)] no-underline font-medium"
+      >
+        返回首页
+      </a>
+      <button
+        type="button"
+        data-action="open-search"
+        class="px-3.5 py-1.5 rounded border border-[var(--cd-border)] text-[var(--cd-muted)] hover:text-[var(--cd-ink-strong)] cursor-pointer"
+      >
+        搜索内容 (⌘K)
+      </button>
+    </div>
+  </section>
+</BaseLayout>

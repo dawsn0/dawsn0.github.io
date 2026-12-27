@@ -1,0 +1,157 @@
+---
+import type { UnifiedMemo } from '../lib/content';
+import { formatDateTime } from '../lib/format';
+
+interface Props {
+  memo: UnifiedMemo;
+  isLast?: boolean;
+}
+
+const { memo, isLast = false } = Astro.props;
+const formattedTime = formatDateTime(memo.date);
+const imgCount = memo.images.length;
+const gridClass =
+  imgCount === 1
+    ? 'inline-block'
+    : imgCount === 2
+      ? 'grid grid-cols-2 gap-1.5 max-w-[480px]'
+      : imgCount === 4
+        ? 'grid grid-cols-2 gap-1.5 max-w-[380px] sm:max-w-[420px]'
+        : 'grid grid-cols-3 gap-1.5 max-w-[460px] sm:max-w-[500px]';
+---
+
+<article
+  id={memo.id}
+  data-memo-item
+  data-memo-tags={memo.tags.join(',')}
+  class="group relative pl-7 pb-9 last:pb-2 scroll-mt-20"
+>
+  <!-- Timeline vertical connector -->
+  {
+    !isLast && (
+      <span
+        data-memo-connector
+        class="absolute left-[4.5px] top-3.5 bottom-0 w-px bg-[var(--cd-border)]"
+        aria-hidden="true"
+      />
+    )
+  }
+
+  <!-- Timeline circular hollow node (blog.itaober.com motif) -->
+  <span
+    class="absolute left-0 top-[5px] w-2.5 h-2.5 rounded-full border border-[var(--cd-border-strong)] bg-[var(--cd-bg)] group-hover:border-[var(--cd-accent)] group-hover:bg-[var(--cd-accent-soft)] transition-colors"
+    aria-hidden="true"
+  />
+
+  <!-- Timestamp & Tags Header -->
+  <header class="flex flex-wrap items-center justify-between gap-2 mb-2">
+    <div class="flex items-center gap-2.5">
+      <time
+        datetime={memo.date.toISOString()}
+        class="text-[12.5px] font-mono-code tabular-nums text-[var(--cd-faint)]"
+      >
+        {formattedTime}
+      </time>
+    </div>
+
+    {
+      Boolean(memo.tags.length) && (
+        <div class="flex flex-wrap items-center gap-1.5">
+          {memo.tags.map((tag) => (
+            <button
+              type="button"
+              data-filter-tag={tag}
+              class="text-[12px] text-[var(--cd-muted)] hover:text-[var(--cd-accent)] cursor-pointer transition-colors"
+            >
+              #{tag}
+            </button>
+          ))}
+        </div>
+      )
+    }
+  </header>
+
+  <!-- Markdown Body -->
+  {
+    memo.html && (
+      <div class="memo-prose" set:html={memo.html} />
+    )
+  }
+
+  <!-- Adaptive Photo Grid (1: natural ratio, 2: 2-col 4:3, 4: 2x2, 3/5-9+: 3-col square grid) -->
+  {
+    Boolean(imgCount) && (
+      <div class:list={[memo.html ? 'mt-3' : 'mt-1.5', gridClass]}>
+        {memo.images.map((imgSrc, idx) => (
+          <button
+            type="button"
+            data-lightbox-group={memo.id}
+            data-lightbox-src={imgSrc}
+            data-lightbox-caption={`${formattedTime} · 图 ${idx + 1} / ${imgCount}`}
+            class:list={[
+              'group/img relative block overflow-hidden border border-[var(--cd-border)] hover:border-[var(--cd-border-strong)] bg-[var(--cd-panel)] cursor-zoom-in transition-colors focus:outline-none',
+              imgCount === 1
+                ? 'rounded-[6px] max-w-[min(100%,420px)]'
+                : imgCount === 2
+                  ? 'rounded-[5px] aspect-[4/3] w-full'
+                  : 'rounded-[5px] aspect-square w-full',
+            ]}
+            aria-label={`View memo photo ${idx + 1}`}
+          >
+            <img
+              src={imgSrc}
+              alt={`${formattedTime} 配图 ${idx + 1}`}
+              loading="lazy"
+              referrerpolicy="no-referrer"
+              class:list={[
+                'block object-cover transition-transform duration-300 ease-out',
+                imgCount === 1
+                  ? 'max-h-[340px] w-auto max-w-full group-hover/img:scale-[1.015]'
+                  : 'w-full h-full group-hover/img:scale-[1.03]',
+              ]}
+            />
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  <!-- Rich External Link / Podcast Card -->
+  {
+    memo.linkCard && (
+      <a
+        href={memo.linkCard.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        class:list={[
+          memo.html || imgCount ? 'mt-3' : 'mt-1.5',
+          'flex items-center gap-3.5 max-w-md p-3 rounded-[5px] border border-[var(--cd-border)] bg-[var(--cd-panel)] hover:border-[var(--cd-accent)] no-underline transition-colors group/card',
+        ]}
+      >
+        {memo.linkCard.cover && (
+          <img
+            src={memo.linkCard.cover}
+            alt={memo.linkCard.title}
+            loading="lazy"
+            referrerpolicy="no-referrer"
+            class="w-13 h-13 rounded-[4px] object-cover border border-[var(--cd-border)] shrink-0"
+          />
+        )}
+        <div class="min-w-0 flex-1">
+          <div class="text-[13.5px] font-medium text-[var(--cd-ink-strong)] group-hover/card:text-[var(--cd-accent)] truncate transition-colors">
+            {memo.linkCard.title}
+          </div>
+          {memo.linkCard.desc && (
+            <p class="mt-0.5 text-[12px] text-[var(--cd-muted)] line-clamp-2 m-0 leading-relaxed">
+              {memo.linkCard.desc}
+            </p>
+          )}
+          <div class="mt-1 text-[11px] text-[var(--cd-faint)] flex items-center gap-1">
+            <span>{memo.linkCard.source || '外部链接'}</span>
+            <span>↗</span>
+          </div>
+        </div>
+      </a>
+    )
+  }
+</article>

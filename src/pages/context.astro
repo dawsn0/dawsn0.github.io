@@ -1,0 +1,336 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import StarRating from '../components/StarRating.astro';
+import { NEODB_CATEGORIES, SITE, getContextStatusLabel } from '../site.config';
+import { getAllContext } from '../lib/content';
+import { formatYearMonth, getYear } from '../lib/format';
+
+const items = await getAllContext();
+
+const subCounts: Record<string, number> = { all: items.length };
+for (const item of items) {
+  subCounts[item.mediaType] = (subCounts[item.mediaType] || 0) + 1;
+}
+
+const tabs = [
+  { id: 'all', label: '全部', count: subCounts.all || 0 },
+  ...NEODB_CATEGORIES.map((id) => ({
+    id,
+    label: SITE.mediaSubtypesZh[id] || SITE.mediaSubtypes[id] || id,
+    count: subCounts[id] || 0,
+  })).filter((tab) => tab.count > 0),
+];
+
+// Group by year (items are already sorted newest-first)
+const yearsMap = new Map<string, typeof items>();
+for (const item of items) {
+  const yr = getYear(item.date);
+  if (!yearsMap.has(yr)) yearsMap.set(yr, []);
+  yearsMap.get(yr)!.push(item);
+}
+const yearGroups = Array.from(yearsMap.entries()).map(([year, yearItems]) => ({
+  year,
+  items: yearItems,
+}));
+
+const neodbProfileUrl = SITE.neodb.profileUrl;
+---
+
+<BaseLayout
+  title="Context"
+  description="同步自 NeoDB 的书籍、电影、剧集、音乐、游戏、播客与演出归档。"
+  wide
+>
+  <PageHeader title="Context">
+    {
+      neodbProfileUrl && (
+        <a
+          slot="action"
+          href={neodbProfileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group inline-flex items-baseline gap-0.5 text-[12.5px] text-[var(--cd-muted)] hover:text-[var(--cd-accent)] no-underline transition-colors"
+          title="View NeoDB profile (auto-synced from NeoDB shelf)"
+        >
+          <span class="underline decoration-[var(--cd-border-strong)] group-hover:decoration-[var(--cd-accent)] underline-offset-[0.26em] transition-colors">
+            Synced from NeoDB
+          </span>
+          <span
+            aria-hidden="true"
+            class="text-[11px] opacity-75 group-hover:opacity-100 group-hover:translate-x-[1px] group-hover:-translate-y-[1px] transition-all"
+          >
+            ↗
+          </span>
+        </a>
+      )
+    }
+
+    {
+      items.length > 0 && (
+        <nav
+          class="context-tabs mt-5 flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-[var(--cd-border)]"
+          role="tablist"
+          aria-label="按类型筛选"
+        >
+          {tabs.map((tab, idx) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={idx === 0 ? 'true' : 'false'}
+              data-context-tab={tab.id}
+              data-active={idx === 0 ? 'true' : 'false'}
+              class="context-tab-btn"
+            >
+              <span>{tab.label}</span>
+              <span class="context-tab-count font-mono-code tabular-nums">{tab.count}</span>
+            </button>
+          ))}
+        </nav>
+      )
+    }
+  </PageHeader>
+
+  {
+    yearGroups.length > 0 ? (
+      <div class="flex flex-col gap-11">
+        {yearGroups.map(({ year, items: yearItems }) => (
+          <section data-context-year={year}>
+            <div class="flex items-baseline gap-2.5 mb-4">
+              <h2 class="m-0 font-serif-editorial text-[20px] font-semibold tabular-nums text-[var(--cd-ink-strong)]">
+                {year}
+              </h2>
+              <span
+                data-context-year-count
+                class="text-[12px] font-mono-code tabular-nums text-[var(--cd-faint)]"
+              >
+                {yearItems.length} 条记录
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {yearItems.map((item) => {
+                const subLabelZh =
+                  SITE.mediaSubtypesZh[item.mediaType] ||
+                  SITE.mediaSubtypes[item.mediaType] ||
+                  item.mediaType;
+                const statusLabel = getContextStatusLabel(item.mediaType, item.status);
+                const subtitle =
+                  item.subtitle ||
+                  (item.mediaType === 'podcast'
+                    ? [item.show, item.creator].filter(Boolean).join(' · ')
+                    : item.creator || '');
+                const cardClasses =
+                  'context-card group flex items-stretch gap-3 p-2.5 rounded-[7px] border border-[var(--cd-border)] bg-[var(--cd-surface)] hover:border-[var(--cd-border-strong)] hover:bg-[var(--cd-panel)]/45 no-underline transition-colors';
+
+                const cardInner = (
+                  <>
+                    <div class="relative w-[62px] h-[88px] shrink-0 rounded-[4px] overflow-hidden border border-[var(--cd-border)]/70 bg-[var(--cd-panel)]">
+                      {item.coverUrl ? (
+                        <>
+                          <img
+                            src={item.coverUrl}
+                            alt={item.title}
+                            loading="lazy"
+                            referrerpolicy="no-referrer"
+                            onerror="this.style.display='none';this.nextElementSibling?.classList.remove('hidden');"
+                            class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                          />
+                          <div class="hidden w-full h-full flex items-center justify-center p-1.5 text-center text-[10.5px] font-mono-code text-[var(--cd-faint)]">
+                            {subLabelZh}
+                          </div>
+                        </>
+                      ) : (
+                        <div class="w-full h-full flex items-center justify-center p-1.5 text-center text-[10.5px] font-mono-code text-[var(--cd-faint)]">
+                          {subLabelZh}
+                        </div>
+                      )}
+                    </div>
+
+                    <div class="min-w-0 flex-1 flex flex-col justify-between py-0.5">
+                      <div class="min-w-0">
+                        <div class="text-[10.5px] tracking-[0.02em] text-[var(--cd-faint)] leading-none truncate">
+                          {subLabelZh}
+                          {item.episode ? ` · ${item.episode}` : ''}
+                        </div>
+                        <h3
+                          class="mt-1.5 mb-0 text-[13.5px] font-medium leading-[1.35] text-[var(--cd-ink-strong)] group-hover:text-[var(--cd-accent)] transition-colors line-clamp-2"
+                          title={item.title}
+                        >
+                          {item.title}
+                        </h3>
+                        {subtitle && (
+                          <div
+                            class="mt-0.5 text-[11.5px] text-[var(--cd-faint)] truncate"
+                            title={subtitle}
+                          >
+                            {subtitle}
+                          </div>
+                        )}
+                      </div>
+
+                      <div class="mt-2 flex flex-col gap-1">
+                        {typeof item.rating === 'number' && <StarRating rating={item.rating} />}
+                        <div class="text-[11px] font-mono-code tabular-nums text-[var(--cd-faint)] truncate">
+                          {formatYearMonth(item.date)} · {statusLabel}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                );
+
+                return item.externalUrl ? (
+                  <a
+                    href={item.externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-context-card
+                    data-media-type={item.mediaType}
+                    class={cardClasses}
+                  >
+                    {cardInner}
+                  </a>
+                ) : (
+                  <article
+                    data-context-card
+                    data-media-type={item.mediaType}
+                    class={cardClasses}
+                  >
+                    {cardInner}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+    ) : (
+      <div class="py-16 text-center border border-dashed border-[var(--cd-border)] rounded-[8px] bg-[var(--cd-panel)]/35">
+        <p class="m-0 text-[14px] text-[var(--cd-muted)]">
+          暂无书影音记录，配置 <code class="font-mono-code text-[12.5px]">NEODB_ACCESS_TOKEN</code> 后运行同步即可自动拉取 NeoDB 书架。
+        </p>
+        {neodbProfileUrl && (
+          <a
+            href={neodbProfileUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-baseline gap-1 mt-3 text-[12.5px] text-[var(--cd-accent)] hover:underline underline-offset-4 no-underline"
+          >
+            <span>前往 NeoDB 主页</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        )}
+      </div>
+    )
+  }
+
+  <div id="context-empty" class="hidden py-14 text-center text-[13.5px] text-[var(--cd-faint)]">
+    该类别下暂无记录
+  </div>
+
+  <style>
+    .context-tab-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.35rem;
+      padding: 0 0 0.65rem;
+      border: 0;
+      background: transparent;
+      color: var(--cd-muted);
+      font-size: 13.5px;
+      line-height: 1.4;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.16s ease;
+    }
+
+    .context-tab-btn::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      border-radius: 2px;
+      background-color: transparent;
+      transition: background-color 0.16s ease;
+    }
+
+    .context-tab-btn:hover {
+      color: var(--cd-ink-strong);
+    }
+
+    .context-tab-btn[data-active='true'] {
+      color: var(--cd-ink-strong);
+      font-weight: 500;
+    }
+
+    .context-tab-btn[data-active='true']::after {
+      background-color: var(--cd-accent);
+    }
+
+    .context-tab-count {
+      font-size: 11px;
+      color: var(--cd-faint);
+      opacity: 0.8;
+    }
+
+    .context-tab-btn[data-active='true'] .context-tab-count {
+      color: var(--cd-accent);
+      opacity: 1;
+    }
+  </style>
+
+  <script>
+    const tabBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-context-tab]'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-context-card]'));
+    const yearSections = Array.from(document.querySelectorAll<HTMLElement>('[data-context-year]'));
+    const emptyEl = document.getElementById('context-empty');
+
+    const validTabs = new Set(tabBtns.map((b) => b.dataset.contextTab || 'all'));
+    const initialParam = new URLSearchParams(window.location.search).get('tab') || 'all';
+    let activeTab = validTabs.has(initialParam) ? initialParam : 'all';
+
+    function renderFilter() {
+      tabBtns.forEach((btn) => {
+        const isCur = (btn.dataset.contextTab || 'all') === activeTab;
+        btn.dataset.active = isCur ? 'true' : 'false';
+        btn.setAttribute('aria-selected', isCur ? 'true' : 'false');
+      });
+
+      let totalVisible = 0;
+      cards.forEach((card) => {
+        const match = activeTab === 'all' || card.dataset.mediaType === activeTab;
+        card.classList.toggle('hidden', !match);
+        if (match) totalVisible += 1;
+      });
+
+      yearSections.forEach((sec) => {
+        const count = sec.querySelectorAll('[data-context-card]:not(.hidden)').length;
+        sec.classList.toggle('hidden', count === 0);
+        const countEl = sec.querySelector('[data-context-year-count]');
+        if (countEl) countEl.textContent = `${count} 条记录`;
+      });
+
+      if (cards.length > 0) {
+        emptyEl?.classList.toggle('hidden', totalVisible > 0);
+      }
+    }
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.contextTab || 'all';
+        const url = new URL(window.location.href);
+        if (activeTab === 'all') url.searchParams.delete('tab');
+        else url.searchParams.set('tab', activeTab);
+        window.history.replaceState({}, '', url);
+        renderFilter();
+      });
+    });
+
+    if (tabBtns.length > 0) {
+      renderFilter();
+    }
+  </script>
+</BaseLayout>

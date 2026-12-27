@@ -1,0 +1,189 @@
+media:
+  - name: uploads
+    label: 图片库
+    input: public/images/uploads
+    output: /images/uploads
+    categories: [image]
+    rename: safe
+
+content:
+  - name: posts
+    label: 文章 · Posts
+    type: collection
+    path: src/content/posts
+    filename: '/{year}{month}{day}-{hour}{minute}.md'
+    subfolders: true
+    view:
+      fields: [title, date, draft]
+      primary: title
+      sort: [date, title]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: date
+        label: 发布时间
+        type: date
+        required: true
+        options:
+          time: true
+          format: "yyyy-MM-dd'T'HH:mm"
+      - name: updated
+        label: 更新时间
+        type: date
+        options:
+          time: true
+          format: "yyyy-MM-dd'T'HH:mm"
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: summary
+        label: 摘要
+        type: text
+        description: 选填，留空时自动截取正文首段
+      - name: draft
+        label: 草稿
+        type: boolean
+        default: false
+        description: 勾选后仅保存至仓库，不会在博客公开显示
+      - name: body
+        label: 正文
+        type: rich-text
+
+  - name: about
+    label: 关于 · About
+    type: file
+    path: src/content/pages/about.md
+    fields:
+      - name: title
+        label: 页面标题
+        type: string
+        required: true
+      - name: description
+        label: 页面简介
+        type: string
+        description: 用于网页 SEO 描述
+      - name: body
+        label: 正文
+        type: rich-text
+
+  - name: memos
+    label: 本地碎语 · Memos
+    type: collection
+    path: src/content/memos
+    filename: '/{year}{month}{day}-{hour}{minute}.md'
+    subfolders: false
+    view:
+      fields: [date, tags]
+      sort: [date]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: date
+        label: 发布时间
+        type: date
+        required: true
+        options:
+          time: true
+          format: "yyyy-MM-dd'T'HH:mm"
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: images
+        label: 配图
+        type: image
+        list: true
+      - name: body
+        label: 内容
+        type: rich-text
+
+  - name: context
+    label: 书影音归档 · Context
+    type: collection
+    path: src/content/context
+    filename: '/{year}{month}{day}-{hour}{minute}.md'
+    subfolders: false
+    view:
+      fields: [title, mediaType, rating, date]
+      primary: title
+      sort: [date, rating, title]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: subtitle
+        label: 副标题
+        type: string
+      - name: date
+        label: 记录时间
+        type: date
+        required: true
+        options:
+          time: true
+          format: "yyyy-MM-dd'T'HH:mm"
+      - name: mediaType
+        label: 类型
+        type: select
+        default: book
+        options:
+          values:
+            - { value: book, label: 书籍 (Book) }
+            - { value: movie, label: 电影 (Movie) }
+            - { value: tv, label: 剧集 (TV) }
+            - { value: music, label: 音乐 (Music) }
+            - { value: game, label: 游戏 (Game) }
+            - { value: podcast, label: 播客 (Podcast) }
+            - { value: performance, label: 演出 (Performance) }
+      - name: status
+        label: 状态
+        type: select
+        default: done
+        options:
+          values:
+            - { value: done, label: 已完成 }
+            - { value: doing, label: 进行中 }
+            - { value: wish, label: 想看/想读 }
+            - { value: dropped, label: 搁置 }
+      - name: rating
+        label: 评分（0-10）
+        type: number
+        options:
+          min: 0
+          max: 10
+          step: 0.5
+      - name: creator
+        label: 作者 / 导演 / 主播
+        type: string
+      - name: show
+        label: 所属播客节目（仅播客）
+        type: string
+      - name: episode
+        label: 期数（仅播客）
+        type: string
+      - name: duration
+        label: 时长（仅播客）
+        type: string
+      - name: coverUrl
+        label: 封面图
+        type: image
+      - name: externalUrl
+        label: 外部链接
+        type: string
+      - name: summary
+        label: 短评 / 笔记
+        type: text
+      - name: tags
+        label: 标签
+        type: string
+        list: true

@@ -1,0 +1,30 @@
+---
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site.config';
+
+const aboutEntry = await getEntry('pages', 'about');
+const rendered = aboutEntry ? await render(aboutEntry) : null;
+const Content = rendered?.Content;
+const pageTitle = aboutEntry?.data.title || 'About';
+const pageDescription =
+  aboutEntry?.data.description || `关于 ${SITE.author} 与这座个人博客。`;
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <header class="mb-7">
+    <h1 class="m-0 font-serif-editorial text-[26px] font-semibold tracking-[-0.02em] text-[var(--cd-ink-strong)]">
+      {pageTitle}
+    </h1>
+  </header>
+
+  <div class="editorial-prose">
+    {
+      Content ? (
+        <Content />
+      ) : (
+        <p>关于我与这座个人博客的简介，内容整理中，敬请期待。</p>
+      )
+    }
+  </div>
+</BaseLayout>

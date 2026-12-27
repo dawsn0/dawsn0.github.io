@@ -1,0 +1,59 @@
+---
+interface Props {
+  /** Rating on a 0–10 scale (NeoDB rating_grade: 1..10 maps to 0.5..5.0 stars) */
+  rating: number;
+}
+
+const { rating } = Astro.props;
+const halfSteps = Math.max(0, Math.min(10, Math.round(rating)));
+const starsOutOfFive = halfSteps / 2;
+const starsLabel = Number.isInteger(starsOutOfFive)
+  ? String(starsOutOfFive)
+  : starsOutOfFive.toFixed(1);
+
+const stars = Array.from({ length: 5 }, (_, idx) => {
+  const fullThreshold = (idx + 1) * 2;
+  if (halfSteps >= fullThreshold) return 'full';
+  if (halfSteps === fullThreshold - 1) return 'half';
+  return 'empty';
+});
+
+const FULL_STAR_PATH =
+  'M12 2.25l2.81 5.7 6.29.91-4.55 4.44 1.07 6.26L12 16.61l-5.62 2.95 1.07-6.26L2.9 8.86l6.29-.91L12 2.25z';
+const LEFT_HALF_STAR_PATH =
+  'M12 2.25v14.36l-5.62 2.95 1.07-6.26L2.9 8.86l6.29-.91L12 2.25z';
+---
+
+{
+  halfSteps > 0 && (
+    <span
+      class="inline-flex items-center gap-[2px]"
+      role="img"
+      aria-label={`${starsLabel} 星`}
+      title={`${starsLabel} 星`}
+    >
+      {stars.map((state) => (
+        <svg
+          width="11"
+          height="11"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          class="shrink-0"
+        >
+          {state === 'full' && (
+            <path d={FULL_STAR_PATH} class="fill-amber-500/90 dark:fill-amber-400/90" />
+          )}
+          {state === 'empty' && (
+            <path d={FULL_STAR_PATH} class="fill-[var(--cd-border-strong)]/65" />
+          )}
+          {state === 'half' && (
+            <>
+              <path d={FULL_STAR_PATH} class="fill-[var(--cd-border-strong)]/65" />
+              <path d={LEFT_HALF_STAR_PATH} class="fill-amber-500/90 dark:fill-amber-400/90" />
+            </>
+          )}
+        </svg>
+      ))}
+    </span>
+  )
+}

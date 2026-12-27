@@ -1,0 +1,190 @@
+<div
+  id="global-lightbox"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-xs p-4 md:p-8"
+  role="dialog"
+  aria-modal="true"
+  aria-label="图片预览"
+>
+  <button
+    type="button"
+    id="lightbox-close"
+    class="absolute top-4 right-4 md:top-6 md:right-6 w-9 h-9 rounded-full border border-white/20 bg-black/40 text-white/85 hover:text-white hover:border-white/50 flex items-center justify-center cursor-pointer transition"
+    aria-label="关闭预览 (Esc)"
+  >
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="M18 6 6 18M6 6l12 12"></path>
+    </svg>
+  </button>
+
+  <button
+    type="button"
+    id="lightbox-prev"
+    class="hidden absolute left-3 md:left-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full border border-white/20 bg-black/40 text-white/85 hover:text-white hover:border-white/50 items-center justify-center cursor-pointer transition"
+    aria-label="上一张"
+  >
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m15 18-6-6 6-6"></path>
+    </svg>
+  </button>
+
+  <button
+    type="button"
+    id="lightbox-next"
+    class="hidden absolute right-3 md:right-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full border border-white/20 bg-black/40 text-white/85 hover:text-white hover:border-white/50 items-center justify-center cursor-pointer transition"
+    aria-label="下一张"
+  >
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m9 18 6-6-6-6"></path>
+    </svg>
+  </button>
+
+  <figure class="max-w-5xl max-h-[88vh] flex flex-col items-center gap-3 m-0">
+    <img
+      id="lightbox-img"
+      src=""
+      alt=""
+      referrerpolicy="no-referrer"
+      class="max-w-full max-h-[78vh] object-contain rounded-sm shadow-2xl select-none"
+    />
+    <figcaption class="flex items-center gap-3 text-[13px] text-white/80 text-center max-w-xl">
+      <span id="lightbox-counter" class="tabular-nums text-white/55 font-mono-code"></span>
+      <span id="lightbox-caption"></span>
+    </figcaption>
+  </figure>
+</div>
+
+<script>
+  interface SlideItem {
+    src: string;
+    caption: string;
+  }
+
+  const overlay = document.getElementById('global-lightbox');
+  const imgEl = document.getElementById('lightbox-img') as HTMLImageElement | null;
+  const captionEl = document.getElementById('lightbox-caption');
+  const counterEl = document.getElementById('lightbox-counter');
+  const prevBtn = document.getElementById('lightbox-prev');
+  const nextBtn = document.getElementById('lightbox-next');
+  const closeBtn = document.getElementById('lightbox-close');
+
+  let slides: SlideItem[] = [];
+  let activeIndex = 0;
+
+  function renderSlide() {
+    if (!imgEl || !captionEl || !counterEl || !prevBtn || !nextBtn || slides.length === 0) return;
+    const item = slides[activeIndex];
+    imgEl.src = item.src;
+    imgEl.alt = item.caption || '预览图片';
+    captionEl.textContent = item.caption || '';
+    counterEl.textContent = slides.length > 1 ? `${activeIndex + 1} / ${slides.length}` : '';
+
+    if (slides.length > 1) {
+      prevBtn.classList.remove('hidden');
+      prevBtn.classList.add('flex');
+      nextBtn.classList.remove('hidden');
+      nextBtn.classList.add('flex');
+    } else {
+      prevBtn.classList.add('hidden');
+      prevBtn.classList.remove('flex');
+      nextBtn.classList.add('hidden');
+      nextBtn.classList.remove('flex');
+    }
+  }
+
+  function openLightbox(items: SlideItem[], startIdx = 0) {
+    if (!overlay || items.length === 0) return;
+    slides = items;
+    activeIndex = Math.max(0, Math.min(startIdx, items.length - 1));
+    renderSlide();
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    if (!overlay) return;
+    overlay.classList.add('hidden');
+    overlay.classList.remove('flex');
+    document.body.style.overflow = '';
+  }
+
+  // Expose helper globally for custom gallery cards
+  (window as unknown as Record<string, unknown>).__openLightbox = openLightbox;
+
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+
+    // 1. Explicit [data-lightbox-group] triggers (Memo snap strips, Record galleries)
+    const trigger = target.closest<HTMLElement>('[data-lightbox-src]');
+    if (trigger) {
+      e.preventDefault();
+      const group = trigger.dataset.lightboxGroup;
+      if (group) {
+        const siblings = Array.from(
+          document.querySelectorAll<HTMLElement>(`[data-lightbox-group="${group}"]`)
+        );
+        const items = siblings.map((el) => ({
+          src: el.dataset.lightboxSrc || '',
+          caption: el.dataset.lightboxCaption || '',
+        }));
+        const idx = Math.max(0, siblings.indexOf(trigger));
+        openLightbox(items, idx);
+      } else {
+        openLightbox([
+          {
+            src: trigger.dataset.lightboxSrc || '',
+            caption: trigger.dataset.lightboxCaption || '',
+          },
+        ]);
+      }
+      return;
+    }
+
+    // 2. Editorial prose images inside articles
+    const proseImg = target.closest<HTMLImageElement>('.editorial-prose img');
+    if (proseImg) {
+      const container = proseImg.closest('.editorial-prose');
+      const allImgs = container
+        ? Array.from(container.querySelectorAll<HTMLImageElement>('img'))
+        : [proseImg];
+      const items = allImgs.map((img) => ({
+        src: img.currentSrc || img.src,
+        caption: img.alt || '',
+      }));
+      openLightbox(items, Math.max(0, allImgs.indexOf(proseImg)));
+    }
+  });
+
+  closeBtn?.addEventListener('click', closeLightbox);
+  overlay?.addEventListener('click', (e) => {
+    if (e.target === overlay) closeLightbox();
+  });
+  prevBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (slides.length > 1) {
+      activeIndex = (activeIndex - 1 + slides.length) % slides.length;
+      renderSlide();
+    }
+  });
+  nextBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (slides.length > 1) {
+      activeIndex = (activeIndex + 1) % slides.length;
+      renderSlide();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!overlay || overlay.classList.contains('hidden')) return;
+    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowLeft' && slides.length > 1) {
+      activeIndex = (activeIndex - 1 + slides.length) % slides.length;
+      renderSlide();
+    }
+    if (e.key === 'ArrowRight' && slides.length > 1) {
+      activeIndex = (activeIndex + 1) % slides.length;
+      renderSlide();
+    }
+  });
+</script>
