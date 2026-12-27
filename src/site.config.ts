@@ -58,7 +58,7 @@ export const SITE = {
   title: "Dawson's Blog",
   author: 'dawson',
   alias: '无上魔龙大帝',
-  description: '记录思考、即时感受与书影音输入归档的个人空间。',
+  description: 'Personal blog for Posts, Memos, and Context.',
   motto: '步履不停，如实记录生活的切面与回响。',
   siteUrl: 'https://dawsn0.github.io',
   email: 'dong2172go@gmail.com',

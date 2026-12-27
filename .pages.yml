@@ -1,6 +1,6 @@
 media:
   - name: uploads
-    label: 图片库
+    label: Media
     input: public/images/uploads
     output: /images/uploads
     categories: [image]
@@ -8,7 +8,7 @@ media:
 
 content:
   - name: posts
-    label: 文章 · Posts
+    label: Posts
     type: collection
     path: src/content/posts
     filename: '/{year}{month}{day}-{hour}{minute}.md'
@@ -56,7 +56,7 @@ content:
         type: rich-text
 
   - name: about
-    label: 关于 · About
+    label: About
     type: file
     path: src/content/pages/about.md
     fields:
@@ -73,7 +73,7 @@ content:
         type: rich-text
 
   - name: memos
-    label: 本地碎语 · Memos
+    label: Memos
     type: collection
     path: src/content/memos
     filename: '/{year}{month}{day}-{hour}{minute}.md'
@@ -105,7 +105,7 @@ content:
         type: rich-text
 
   - name: context
-    label: 书影音归档 · Context
+    label: Context
     type: collection
     path: src/content/context
     filename: '/{year}{month}{day}-{hour}{minute}.md'

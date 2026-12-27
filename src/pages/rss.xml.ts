@@ -12,7 +12,7 @@ export async function GET(context: APIContext) {
     pubDate: post.data.date,
     description: getPostExcerpt(post, 160) || post.data.title,
     link: `/posts/${getPostSlug(post)}/`,
-    categories: post.data.tags.length > 0 ? [...post.data.tags] : ['文章'],
+    categories: post.data.tags.length > 0 ? [...post.data.tags] : ['post'],
   }));
 
   const memoItems = memos.slice(0, 15).map((memo) => ({

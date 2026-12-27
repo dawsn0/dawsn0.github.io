@@ -380,8 +380,10 @@ html[data-reading="immersive"] .immersive-exit-pill {
 
 .editorial-prose img {
   display: block;
-  max-width: 100%;
+  width: auto;
   height: auto;
+  max-width: min(100%, 580px);
+  max-height: min(400px, 68vh);
   margin: 1.4em auto;
   border-radius: 5px;
   border: 1px solid var(--cd-border);
@@ -391,6 +393,66 @@ html[data-reading="immersive"] .immersive-exit-pill {
 
 .editorial-prose img:hover {
   border-color: var(--cd-border-strong);
+}
+
+.editorial-prose .prose-img-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin: 1.4em auto;
+  max-width: min(100%, 640px, calc(380px * var(--row-ratio, 2) + 10px));
+}
+
+.editorial-prose .prose-img-row:has(+ .prose-img-row) {
+  margin-bottom: 10px;
+}
+
+.editorial-prose .prose-img-row + .prose-img-row {
+  margin-top: 0;
+}
+
+.editorial-prose .prose-img-item {
+  flex: var(--img-ratio, 1) 1 0%;
+  aspect-ratio: var(--img-ratio, 1);
+  min-width: 0;
+  margin: 0;
+  border-radius: 5px;
+  border: 1px solid var(--cd-border);
+  overflow: hidden;
+  background-color: var(--cd-panel);
+  transition: border-color 0.2s ease;
+}
+
+.editorial-prose .prose-img-item:hover {
+  border-color: var(--cd-border-strong);
+}
+
+.editorial-prose .prose-img-item > a {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.editorial-prose .prose-img-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+@media (max-width: 640px) {
+  .editorial-prose .prose-img-row {
+    gap: 8px;
+  }
+
+  .editorial-prose .prose-img-row:has(+ .prose-img-row) {
+    margin-bottom: 8px;
+  }
 }
 
 .editorial-prose :not(pre) > code {

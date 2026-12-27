@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import { rehypeImagePairs } from './src/lib/rehype-image-pairs.mjs';
 
 export default defineConfig({
   site: 'https://dawsn0.github.io',
@@ -14,6 +15,7 @@ export default defineConfig({
     plugins: [tailwindcss()],
   },
   markdown: {
+    rehypePlugins: [rehypeImagePairs],
     shikiConfig: {
       themes: {
         light: 'github-light',

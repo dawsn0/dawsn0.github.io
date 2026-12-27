@@ -237,6 +237,40 @@ const canonicalURL = new URL(currentPath, Astro.site || SITE.siteUrl);
         });
       });
 
+      // Hydrate aspect ratios for remote images inside side-by-side prose image rows
+      document.querySelectorAll<HTMLElement>('.editorial-prose .prose-img-row[data-row-ratio-pending="true"]').forEach((row) => {
+        const items = Array.from(row.querySelectorAll<HTMLElement>('.prose-img-item'));
+        const updateRow = () => {
+          let sum = 0;
+          let resolved = 0;
+          items.forEach((item) => {
+            const img = item.querySelector<HTMLImageElement>('img');
+            let ratio = Number.parseFloat(item.style.getPropertyValue('--img-ratio'));
+            if (!Number.isFinite(ratio) && img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+              ratio = Math.min(3.5, Math.max(0.35, img.naturalWidth / img.naturalHeight));
+              item.style.setProperty('--img-ratio', ratio.toFixed(4));
+              item.removeAttribute('data-img-ratio-pending');
+            }
+            if (Number.isFinite(ratio)) {
+              sum += ratio;
+              resolved += 1;
+            }
+          });
+          if (resolved === items.length && sum > 0) {
+            row.style.setProperty('--row-ratio', sum.toFixed(4));
+            row.removeAttribute('data-row-ratio-pending');
+          }
+        };
+
+        items.forEach((item) => {
+          const img = item.querySelector<HTMLImageElement>('img');
+          if (img && !img.complete) {
+            img.addEventListener('load', updateRow, { once: true });
+          }
+        });
+        updateRow();
+      });
+
       // Mobile Reading Progress Bar
       const progressBar = document.getElementById('mobile-reading-progress');
       if (progressBar) {

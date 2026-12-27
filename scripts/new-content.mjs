@@ -2,10 +2,10 @@
 /**
  * Quick CLI generator for creating a new Post, Memo, or Context item locally.
  * Usage:
- *   npm run new:post "文章标题"
+ *   npm run new:post "Post Title"
  *   npm run new:memo
- *   npm run new:context "书名或影片标题"
- *   npm run new:podcast "单集标题" "所属播客节目名"
+ *   npm run new:context "Book or Movie Title"
+ *   npm run new:podcast "Episode Title" "Show Name"
  */
 
 import fs from 'node:fs/promises';
@@ -32,7 +32,7 @@ function slugify(input, fallback) {
 
 async function main() {
   if (kind === 'post') {
-    const title = rawTitle || `${dateStamp} 随笔`;
+    const title = rawTitle || `${dateStamp} Post`;
     const slug = slugify(rawTitle, dateStamp);
     const target = path.join(ROOT, 'src/content/posts', slug, 'index.md');
     await fs.mkdir(path.dirname(target), { recursive: true });
@@ -53,7 +53,7 @@ async function main() {
     );
     console.log(`Created new local memo: ${path.relative(ROOT, target)}`);
   } else if (kind === 'context') {
-    const title = rawTitle || '新的书影音记录';
+    const title = rawTitle || 'New Context Item';
     const slug = slugify(rawTitle, `context-${dateStamp}`);
     const target = path.join(ROOT, 'src/content/context', `${slug}.md`);
     await fs.mkdir(path.dirname(target), { recursive: true });
@@ -64,8 +64,8 @@ async function main() {
     );
     console.log(`Created new context item: ${path.relative(ROOT, target)}`);
   } else if (kind === 'podcast') {
-    const title = rawTitle || '新的播客单集';
-    const show = rawExtra || '播客节目名';
+    const title = rawTitle || 'New Podcast Episode';
+    const show = rawExtra || 'Podcast Show';
     const slug = slugify(`${rawExtra ? `${rawExtra}-` : ''}${rawTitle}`, `podcast-${dateStamp}`);
     const target = path.join(ROOT, 'src/content/context', `${slug}.md`);
     await fs.mkdir(path.dirname(target), { recursive: true });

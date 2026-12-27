@@ -712,8 +712,8 @@ async function runDryRunSelfTest() {
       date: '2026-10-01T10:00:00.000Z', // Older than 2026-12-20 window -> MUST be preserved!
       tags: ['旧时光'],
       images: [],
-      html: '<p>早期历史归档动态</p>',
-      plainText: '早期历史归档动态',
+      html: '<p>早期历史动态</p>',
+      plainText: '早期历史动态',
       source: 'jike',
     },
     {

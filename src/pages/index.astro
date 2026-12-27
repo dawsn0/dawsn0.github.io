@@ -18,7 +18,7 @@ const postItems = allPosts.map((post) => {
 
   {
     postItems.length > 0 ? (
-      <section aria-label="文章列表">
+      <section aria-label="Posts">
         <div class="flex flex-col gap-[26px]">
           {postItems.map(({ post, slug, excerpt }) => (
             <article>
@@ -44,7 +44,7 @@ const postItems = allPosts.map((post) => {
         </div>
       </section>
     ) : (
-      <p class="py-14 text-center text-[14px] text-[var(--cd-faint)]">暂无文章</p>
+      <p class="py-14 text-center text-[14px] text-[var(--cd-faint)]">No posts yet.</p>
     )
   }
 </BaseLayout>
