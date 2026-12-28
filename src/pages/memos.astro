@@ -7,13 +7,6 @@ import { getAllMemos } from '../lib/content';
 
 const memos = await getAllMemos();
 const jikeProfileUrl = getJikeProfileUrl(SITE.jike.userId);
-
-const tagCounts = new Map<string, number>();
-for (const m of memos) {
-  for (const t of m.tags) {
-    tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
-  }
-}
 ---
 
 <BaseLayout title="Memos" description="Short thoughts, daily moments, photos, and shared links.">
@@ -40,29 +33,6 @@ for (const m of memos) {
         </a>
       )
     }
-
-    {
-      Boolean(tagCounts.size) && (
-        <div class="mt-4 flex flex-wrap items-center gap-2" aria-label="Filter memos by tag">
-          <button
-            type="button"
-            data-memo-tag-btn="all"
-            class="memo-tag-pill px-2.5 py-0.5 rounded text-[12px] border border-[var(--cd-accent)] bg-[var(--cd-accent-soft)] text-[var(--cd-ink-strong)] font-medium cursor-pointer transition"
-          >
-            All
-          </button>
-          {Array.from(tagCounts.entries()).map(([tag, count]) => (
-            <button
-              type="button"
-              data-memo-tag-btn={tag}
-              class="memo-tag-pill px-2.5 py-0.5 rounded text-[12px] border border-[var(--cd-border)] text-[var(--cd-muted)] hover:text-[var(--cd-ink-strong)] cursor-pointer transition"
-            >
-              #{tag} <span class="text-[11px] opacity-70 tabular-nums">{count}</span>
-            </button>
-          ))}
-        </div>
-      )
-    }
   </PageHeader>
 
   <section aria-label="Memos timeline">
@@ -78,45 +48,4 @@ for (const m of memos) {
       )
     }
   </section>
-
-  <script>
-    const pills = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-memo-tag-btn]'));
-    const memoEls = Array.from(document.querySelectorAll<HTMLElement>('[data-memo-item]'));
-
-    function applyTagFilter(tag: string) {
-      pills.forEach((p) => {
-        const active = (p.dataset.memoTagBtn || 'all') === tag;
-        p.className = active
-          ? 'memo-tag-pill px-2.5 py-0.5 rounded text-[12px] border border-[var(--cd-accent)] bg-[var(--cd-accent-soft)] text-[var(--cd-ink-strong)] font-medium cursor-pointer transition'
-          : 'memo-tag-pill px-2.5 py-0.5 rounded text-[12px] border border-[var(--cd-border)] text-[var(--cd-muted)] hover:text-[var(--cd-ink-strong)] cursor-pointer transition';
-      });
-
-      const visible: HTMLElement[] = [];
-      memoEls.forEach((el) => {
-        const itemTags = (el.dataset.memoTags || '').split(',').filter(Boolean);
-        const match = tag === 'all' || itemTags.includes(tag);
-        el.classList.toggle('hidden', !match);
-        if (match) visible.push(el);
-      });
-
-      // Keep timeline connector clean on the last visible item
-      memoEls.forEach((el) => {
-        const conn = el.querySelector<HTMLElement>('[data-memo-connector]');
-        if (conn) conn.style.display = '';
-      });
-      const lastVisible = visible[visible.length - 1];
-      const lastConn = lastVisible?.querySelector<HTMLElement>('[data-memo-connector]');
-      if (lastConn) lastConn.style.display = 'none';
-    }
-
-    pills.forEach((p) => {
-      p.addEventListener('click', () => applyTagFilter(p.dataset.memoTagBtn || 'all'));
-    });
-
-    document.querySelectorAll<HTMLButtonElement>('[data-filter-tag]').forEach((inlineTag) => {
-      inlineTag.addEventListener('click', () => {
-        applyTagFilter(inlineTag.dataset.filterTag || 'all');
-      });
-    });
-  </script>
 </BaseLayout>

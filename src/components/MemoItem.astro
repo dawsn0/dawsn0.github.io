@@ -22,15 +22,12 @@ const gridClass =
 
 <article
   id={memo.id}
-  data-memo-item
-  data-memo-tags={memo.tags.join(',')}
   class="group relative pl-7 pb-9 last:pb-2 scroll-mt-20"
 >
   <!-- Timeline vertical connector -->
   {
     !isLast && (
       <span
-        data-memo-connector
         class="absolute left-[4.5px] top-3.5 bottom-0 w-px bg-[var(--cd-border)]"
         aria-hidden="true"
       />
@@ -43,32 +40,14 @@ const gridClass =
     aria-hidden="true"
   />
 
-  <!-- Timestamp & Tags Header -->
-  <header class="flex flex-wrap items-center justify-between gap-2 mb-2">
-    <div class="flex items-center gap-2.5">
-      <time
-        datetime={memo.date.toISOString()}
-        class="text-[12.5px] font-mono-code tabular-nums text-[var(--cd-faint)]"
-      >
-        {formattedTime}
-      </time>
-    </div>
-
-    {
-      Boolean(memo.tags.length) && (
-        <div class="flex flex-wrap items-center gap-1.5">
-          {memo.tags.map((tag) => (
-            <button
-              type="button"
-              data-filter-tag={tag}
-              class="text-[12px] text-[var(--cd-muted)] hover:text-[var(--cd-accent)] cursor-pointer transition-colors"
-            >
-              #{tag}
-            </button>
-          ))}
-        </div>
-      )
-    }
+  <!-- Timestamp Header -->
+  <header class="flex items-center mb-2">
+    <time
+      datetime={memo.date.toISOString()}
+      class="text-[12.5px] font-mono-code tabular-nums text-[var(--cd-faint)]"
+    >
+      {formattedTime}
+    </time>
   </header>
 
   <!-- Markdown Body -->
