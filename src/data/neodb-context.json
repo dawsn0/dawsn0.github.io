@@ -144,7 +144,7 @@
     "subtitle": "Miller's Girl",
     "date": "2026-04-25T14:00:00.000Z",
     "mediaType": "movie",
-    "rating": 5,
+    "rating": 6,
     "status": "done",
     "coverUrl": "https://neodb.social/m/item/doubanmovie/2024/02/03/54615544-e6d8-453d-9476-b3c938e3ef9f.webp",
     "externalUrl": "https://neodb.social/movie/6yHWMslHiTolqktcYzlMfz",
@@ -200,6 +200,19 @@
     "status": "done",
     "coverUrl": "https://neodb.social/m/movie/2021/09/2498c59e1e-19dd-4b69-87cb-ec40e10c295c.jpg",
     "externalUrl": "https://neodb.social/tv/season/41IjSFn1kqrDJoa12L9vkv",
+    "tags": [],
+    "source": "neodb"
+  },
+  {
+    "id": "neodb-6bCOihfoK7tVGElGl3HbqY",
+    "title": "罗小黑战记2",
+    "subtitle": "The Legend of Hei 2",
+    "date": "2025-07-25T14:00:00.000Z",
+    "mediaType": "movie",
+    "rating": 7,
+    "status": "done",
+    "coverUrl": "https://neodb.social/m/item/movie/2025/11/26/c7d793db-bc70-4de8-adfc-8d0b5317f201.webp",
+    "externalUrl": "https://neodb.social/movie/6bCOihfoK7tVGElGl3HbqY",
     "tags": [],
     "source": "neodb"
   },
