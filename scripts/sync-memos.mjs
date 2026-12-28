@@ -10,6 +10,7 @@
  * Flags:
  *   --dry-run        Run parser, repost filter, RSS fallback, and incremental merge self-tests
  *   --allow-offline  Preserve existing `src/data/jike-memos.json` if remote endpoints are unreachable
+ *   --import <file>  Backfill & merge historical posts exported from Jike web API (`personalUpdate/single`)
  */
 
 import fs from 'node:fs/promises';
@@ -21,9 +22,25 @@ const ROOT = path.resolve(__dirname, '..');
 const SITE_CONFIG_PATH = path.join(ROOT, 'src/site.config.ts');
 const OUTPUT_JSON = path.join(ROOT, 'src/data/jike-memos.json');
 
-const args = new Set(process.argv.slice(2));
+const argv = process.argv.slice(2);
+const args = new Set(argv);
 const isDryRun = args.has('--dry-run');
 const allowOffline = args.has('--allow-offline');
+
+function resolveImportArg(list) {
+  for (let i = 0; i < list.length; i += 1) {
+    const token = list[i];
+    if (token === '--import' && list[i + 1]) {
+      return list[i + 1];
+    }
+    if (token.startsWith('--import=')) {
+      return token.slice('--import='.length);
+    }
+  }
+  return '';
+}
+
+const importFileArg = resolveImportArg(argv);
 
 const BROWSER_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -239,8 +256,12 @@ function buildPlainTextSummary(text, urlsInText = []) {
   return out.replace(/\s+/g, ' ').trim();
 }
 
+const PRIVATE_TOPIC_IDS = new Set(['5be41ae2a666dd00172d6072']); // 即刻悄悄话（仅自己和@的人可见）
+
 export function parseJikePostToMemo(post) {
   if (!post || post.type !== 'ORIGINAL_POST') return null;
+  if (post.topic?.id && PRIVATE_TOPIC_IDS.has(String(post.topic.id))) return null;
+  if (String(post.topic?.content || '').trim() === '即刻悄悄话') return null;
 
   const postId = String(post.id || '').trim();
   if (!postId) return null;
@@ -744,9 +765,58 @@ async function runDryRunSelfTest() {
     throw new Error(`Incremental merge self-test failed: ${JSON.stringify(mergedIds)}`);
   }
 
+  // 5. Historical JSON import payload test
+  const imported = parseImportedJikePayload({
+    data: mockNextPayload.props.pageProps.posts,
+  });
+  if (imported.memos.length !== 2 || imported.typeCounts.ORIGINAL_POST !== 2 || imported.typeCounts.REPOST !== 1) {
+    throw new Error(`Import payload self-test failed: ${JSON.stringify(imported)}`);
+  }
+
   console.log(
-    '[sync-memos] Dry-run self-test passed (__NEXT_DATA__ parser, REPOST filter, RSSHub fallback ID alignment, and incremental archive merge verified).'
+    '[sync-memos] Dry-run self-test passed (__NEXT_DATA__ parser, REPOST filter, RSSHub fallback ID alignment, incremental archive merge, and historical import verified).'
   );
+}
+
+export function parseImportedJikePayload(payload) {
+  const rawList = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload?.data)
+      ? payload.data
+      : Array.isArray(payload?.posts)
+        ? payload.posts
+        : null;
+
+  if (!rawList) {
+    throw new Error('Imported JSON must be an array of Jike posts or an object with a `data`/`posts` array.');
+  }
+
+  const typeCounts = {};
+  const memos = [];
+
+  for (const item of rawList) {
+    if (!item || typeof item !== 'object') continue;
+    const typeKey = String(item.type || (item.source === 'jike' ? 'NORMALIZED_MEMO' : 'UNKNOWN'));
+    typeCounts[typeKey] = (typeCounts[typeKey] || 0) + 1;
+
+    if (item.source === 'jike' && item.id && item.date && typeof item.html === 'string') {
+      const d = new Date(item.date);
+      if (!Number.isNaN(d.getTime())) {
+        memos.push({
+          ...item,
+          id: normalizeMemoId(item.id),
+          date: d.toISOString(),
+          source: 'jike',
+        });
+      }
+      continue;
+    }
+
+    const parsed = parseJikePostToMemo(item);
+    if (parsed) memos.push(parsed);
+  }
+
+  return { memos, rawCount: rawList.length, typeCounts };
 }
 
 async function readExistingArchive() {
@@ -772,6 +842,29 @@ async function main() {
   }
 
   const config = await loadJikeConfig();
+
+  if (importFileArg) {
+    const resolvedPath = path.resolve(process.cwd(), importFileArg);
+    const importRaw = await fs.readFile(resolvedPath, 'utf8');
+    const payload = JSON.parse(importRaw);
+    const { memos, rawCount, typeCounts } = parseImportedJikePayload(payload);
+
+    const merged = mergeIncrementalMemos(existingMemos, memos, {
+      isAuthoritativeWindow: false,
+      hiddenIds: config.hiddenIds,
+    });
+
+    const nextRaw = `${JSON.stringify(merged, null, 2)}\n`;
+    if (nextRaw !== prevRaw) {
+      await fs.writeFile(OUTPUT_JSON, nextRaw, 'utf8');
+    }
+
+    const addedCount = merged.length - existingMemos.length;
+    console.log(
+      `[sync-memos] Imported ${memos.length} original post(s) from ${rawCount} raw item(s) (${JSON.stringify(typeCounts)}); archive now holds ${merged.length} memo(s) (${addedCount >= 0 ? `+${addedCount}` : addedCount}) in src/data/jike-memos.json.`
+    );
+    return;
+  }
   if (!config.userId && !config.rssUrl) {
     // Still apply hiddenIds cleanup if existing archive has entries
     if (existingMemos.length > 0 && config.hiddenIds.length > 0) {
