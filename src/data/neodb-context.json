@@ -13,19 +13,6 @@
     "source": "neodb"
   },
   {
-    "id": "neodb-1MlM838vtwHXUNT2R1MHbL",
-    "title": "一战再战",
-    "subtitle": "One Battle After Another",
-    "date": "2026-12-27T18:19:32.273Z",
-    "mediaType": "movie",
-    "rating": 8,
-    "status": "done",
-    "coverUrl": "https://neodb.social/m/item/imdb/2026/12/09/4e2ddc6f-7de0-4dec-a3f3-6dc8a9107f0d.jpg",
-    "externalUrl": "https://neodb.social/movie/1MlM838vtwHXUNT2R1MHbL",
-    "tags": [],
-    "source": "neodb"
-  },
-  {
     "id": "neodb-7HkKtfHZZ2fRguF16S2lhQ",
     "title": "哈利·波特与魔法石",
     "subtitle": "Harry Potter and the Philosopher's Stone",
@@ -165,19 +152,6 @@
     "source": "neodb"
   },
   {
-    "id": "neodb-20NJSQLswiorrvgSaEx9s5",
-    "title": "星露谷物语",
-    "subtitle": "Stardew Valley",
-    "date": "2026-03-22T14:00:00.000Z",
-    "mediaType": "game",
-    "rating": 8,
-    "status": "done",
-    "coverUrl": "https://neodb.social/m/item/game/2024/12/20/2a53f405-bf32-44c7-8c91-1e91d7345720.jpg",
-    "externalUrl": "https://neodb.social/game/20NJSQLswiorrvgSaEx9s5",
-    "tags": [],
-    "source": "neodb"
-  },
-  {
     "id": "neodb-3yM15xdfCqSMzVvcHY4gUm",
     "title": "爱乐之城",
     "subtitle": "La La Land",
@@ -191,19 +165,6 @@
     "source": "neodb"
   },
   {
-    "id": "neodb-2x3kzGOw90tBMqwpiL0Phk",
-    "title": "梦之形",
-    "subtitle": "Shape of Dreams",
-    "date": "2026-01-03T14:00:00.000Z",
-    "mediaType": "game",
-    "rating": 7,
-    "status": "done",
-    "coverUrl": "https://neodb.social/m/item/bangumi/2025/09/22/6811cd51-e0a6-4a12-bb35-1cb9929a6b4a.jpg",
-    "externalUrl": "https://neodb.social/game/2x3kzGOw90tBMqwpiL0Phk",
-    "tags": [],
-    "source": "neodb"
-  },
-  {
     "id": "neodb-4mWyq3NK7UD3RyMWRURIYQ",
     "title": "惊天魔盗团3",
     "subtitle": "Now You See Me 3",
@@ -213,6 +174,19 @@
     "status": "done",
     "coverUrl": "https://neodb.social/m/item/movie/2025/11/14/b1894b9a-30cf-4fb7-bc29-1bc65797dda8.webp",
     "externalUrl": "https://neodb.social/movie/4mWyq3NK7UD3RyMWRURIYQ",
+    "tags": [],
+    "source": "neodb"
+  },
+  {
+    "id": "neodb-1MlM838vtwHXUNT2R1MHbL",
+    "title": "一战再战",
+    "subtitle": "One Battle After Another",
+    "date": "2025-11-11T14:00:00.000Z",
+    "mediaType": "movie",
+    "rating": 8,
+    "status": "done",
+    "coverUrl": "https://neodb.social/m/item/imdb/2026/12/09/4e2ddc6f-7de0-4dec-a3f3-6dc8a9107f0d.jpg",
+    "externalUrl": "https://neodb.social/movie/1MlM838vtwHXUNT2R1MHbL",
     "tags": [],
     "source": "neodb"
   },
